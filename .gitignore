@@ -1,0 +1,37 @@
+# personal data: never commit (health info, plan docs)
+private/
+.env
+.env.*
+!.env.example
+
+# dependencies and builds
+node_modules/
+.next/
+dist/
+out/
+coverage/
+.turbo/
+*.tsbuildinfo
+
+# legacy pose engine binaries (the new app loads MediaPipe from npm)
+legacy/engine/*.wasm
+legacy/engine/*.tflite
+legacy/engine/*.data
+legacy/engine/*.binarypb
+legacy/engine/engine.json
+legacy/engine/t.html
+
+# ML: datasets and big weights live outside git
+ml/data/
+ml/runs/
+*.pt
+*.ckpt
+__pycache__/
+.venv/
+.ipynb_checkpoints/
+
+# test artifacts and OS junk
+test-results/
+playwright-report/
+.DS_Store
+Thumbs.db
