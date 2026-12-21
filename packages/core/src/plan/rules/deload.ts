@@ -1,7 +1,7 @@
 import { addDays } from '../../domain/dates';
 import { exerciseName, hasStarted, isDeloadActive, stalledLifts, trainingWeekStreak } from '../signals';
 import type { Advice, PlanContext, Rule } from '../types';
-import { fixed } from '../../util/format';
+import { fixed, shortDate } from '../../util/format';
 
 /** Calls a light week when several main lifts stall or after a long block of hard weeks. */
 export class DeloadRule implements Rule {
@@ -14,7 +14,7 @@ export class DeloadRule implements Rule {
         id: 'deload-on',
         severity: 'watch',
         title: 'Deload week is on',
-        body: `Until ${ctx.deload.to}: about 40% fewer sets and 10% lighter weights. Move well; do not chase numbers.`,
+        body: `Until ${shortDate(ctx.deload.to)}: about 40% fewer sets and 10% lighter weights. Move well; do not chase numbers.`,
         action: { label: 'End deload', action: { type: 'endDeload' } },
       }];
     }

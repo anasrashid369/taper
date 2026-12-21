@@ -1,6 +1,6 @@
 import { addDays } from '../../domain/dates';
 import type { Advice, PlanContext, Rule } from '../types';
-import { fixed } from '../../util/format';
+import { fixed, shortDate } from '../../util/format';
 
 /** Summarises the Form Coach: the most common fault, or a rising score. */
 export class FormRule implements Rule {
@@ -56,9 +56,9 @@ export class PostureRule implements Rule {
     if (firstSide && lastSide && side.length >= 2) {
       const gain = firstSide.forwardHeadDeg! - lastSide.forwardHeadDeg!;
       if (gain >= ctx.thresholds.postureGainDeg) {
-        out.push({ id: 'posture-up', severity: 'good', title: `Forward head improved by ${fixed(gain, 0)}°`, body: `From ${fixed(firstSide.forwardHeadDeg!, 0)}° to ${fixed(lastSide.forwardHeadDeg!, 0)}° since ${firstSide.date}. Keep up the chin tucks.` });
+        out.push({ id: 'posture-up', severity: 'good', title: `Forward head improved by ${fixed(gain, 0)}°`, body: `From ${fixed(firstSide.forwardHeadDeg!, 0)}° to ${fixed(lastSide.forwardHeadDeg!, 0)}° since ${shortDate(firstSide.date)}. Keep up the chin tucks.` });
       } else if (gain <= -ctx.thresholds.postureGainDeg) {
-        out.push({ id: 'posture-down', severity: 'watch', title: `Forward head is ${fixed(-gain, 0)}° worse`, body: `It was ${fixed(firstSide.forwardHeadDeg!, 0)}° on ${firstSide.date} and is ${fixed(lastSide.forwardHeadDeg!, 0)}° now. Add two sets of chin tucks and face pulls on upper days.`, action: { label: 'Check posture', action: { type: 'navigate', to: 'posture' } } });
+        out.push({ id: 'posture-down', severity: 'watch', title: `Forward head is ${fixed(-gain, 0)}° worse`, body: `It was ${fixed(firstSide.forwardHeadDeg!, 0)}° on ${shortDate(firstSide.date)} and is ${fixed(lastSide.forwardHeadDeg!, 0)}° now. Add two sets of chin tucks and face pulls on upper days.`, action: { label: 'Check posture', action: { type: 'navigate', to: 'posture' } } });
       }
     }
 
@@ -68,7 +68,7 @@ export class PostureRule implements Rule {
     if (firstFront && lastFront && front.length >= 2) {
       const gain = lastFront.shoulderHipRatio! - firstFront.shoulderHipRatio!;
       if (gain >= ctx.thresholds.taperGain) {
-        out.push({ id: 'taper-up', severity: 'good', title: `V-taper ratio up to ${lastFront.shoulderHipRatio!.toFixed(2)}`, body: `Shoulders are wider relative to hips than on ${firstFront.date} (${firstFront.shoulderHipRatio!.toFixed(2)}). The lat and side-delt work is showing.` });
+        out.push({ id: 'taper-up', severity: 'good', title: `V-taper ratio up to ${lastFront.shoulderHipRatio!.toFixed(2)}`, body: `Shoulders are wider relative to hips than on ${shortDate(firstFront.date)} (${firstFront.shoulderHipRatio!.toFixed(2)}). The lat and side-delt work is showing.` });
       }
     }
     return out;
