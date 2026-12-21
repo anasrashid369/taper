@@ -1,0 +1,93 @@
+@import 'tailwindcss';
+
+/* Taper design tokens: warm paper, ink, one orange accent. Same palette as v0. */
+:root {
+  color-scheme: light dark;
+  --paper: oklch(95.5% 0.012 85);
+  --surface: oklch(98.2% 0.007 85);
+  --sunk: oklch(92.5% 0.013 85);
+  --ink: oklch(20% 0.012 70);
+  --muted: oklch(47% 0.012 75);
+  --rule: oklch(86% 0.012 80);
+  --rule-strong: oklch(72% 0.014 80);
+  --accent: oklch(70% 0.185 47);
+  --accent-ink: oklch(49% 0.17 38);
+  --good: oklch(48% 0.12 150);
+  --warn: oklch(52% 0.14 72);
+  --bad: oklch(50% 0.19 28);
+  --on-ink: oklch(96% 0.01 85);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: oklch(16.5% 0.008 80);
+    --surface: oklch(20.5% 0.008 80);
+    --sunk: oklch(13.5% 0.008 80);
+    --ink: oklch(94% 0.01 85);
+    --muted: oklch(69% 0.01 80);
+    --rule: oklch(31% 0.01 80);
+    --rule-strong: oklch(44% 0.012 80);
+    --accent: oklch(74% 0.17 50);
+    --accent-ink: oklch(79% 0.15 55);
+    --good: oklch(75% 0.13 150);
+    --warn: oklch(79% 0.13 80);
+    --bad: oklch(72% 0.16 28);
+    --on-ink: oklch(17% 0.008 80);
+  }
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-sunk: var(--sunk);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-rule: var(--rule);
+  --color-rule-strong: var(--rule-strong);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-good: var(--good);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  --color-on-ink: var(--on-ink);
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-serif: var(--font-instrument), Georgia, serif;
+}
+
+@layer base {
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-feature-settings: 'ss01', 'cv11';
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent-ink);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  ::selection {
+    background: var(--accent);
+    color: oklch(20% 0.01 70);
+  }
+  input[type='number'] {
+    -moz-appearance: textfield;
+  }
+  input::-webkit-outer-spin-button,
+  input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
