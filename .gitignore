@@ -35,3 +35,4 @@ test-results/
 playwright-report/
 .DS_Store
 Thumbs.db
+.data/
