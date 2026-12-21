@@ -1,8 +1,8 @@
 import type { DayKey } from './dates';
 
 export type MuscleGroup =
-  | 'lats' | 'side' | 'chest' | 'back' | 'biceps' | 'triceps' | 'abs'
-  | 'quads' | 'hams' | 'glutes' | 'calves' | 'front' | 'rear' | 'traps' | 'forearms';
+  | 'chest' | 'lats' | 'back' | 'rear' | 'press' | 'side' | 'biceps' | 'triceps'
+  | 'quads' | 'hams' | 'calves' | 'glutes' | 'abs' | 'neck' | 'traps';
 
 export interface ExerciseInfo {
   id: string;
@@ -14,6 +14,66 @@ export interface ExerciseInfo {
   timed?: boolean;
   /** 'assist' = machine assistance (less is harder); 'added' = weight added to body weight. */
   bodyweight?: 'assist' | 'added';
+}
+
+export type ExerciseKind = 'compound' | 'isolation' | 'core' | 'neck';
+
+/** Full library entry: what the rules need plus the coaching text shown to the user. */
+export interface Exercise extends ExerciseInfo {
+  area: string;
+  muscles: string;
+  equipment: string;
+  kind: ExerciseKind;
+  alternatives: readonly string[];
+  steps: readonly string[];
+  cues: readonly string[];
+  mistakes: readonly string[];
+}
+
+export interface ProgramExercise {
+  exerciseId: string;
+  sets: number;
+  reps: readonly [number, number];
+  note?: string;
+}
+
+export interface ProgramDay {
+  title: string;
+  focus: string;
+  /** Adds the neck block at the end of the session. */
+  neck: boolean;
+  exercises: readonly ProgramExercise[];
+}
+
+export interface Program {
+  id: number;
+  name: string;
+  /** [from, to) months of training this phase covers. */
+  months: readonly [number, number];
+  blurb: string;
+  /** JS weekday (0 = Sunday) -> day id. */
+  weekdays: Readonly<Record<string, string>>;
+  days: Readonly<Record<string, ProgramDay>>;
+  rules: readonly string[];
+}
+
+export interface Food {
+  id: string;
+  name: string;
+  /** 'g' and 'ml' are per 100; anything else (roti, egg, bowl) is per piece. */
+  unit: string;
+  defaultAmount: number;
+  per: number;
+  kcal: number;
+  protein: number;
+  fat: number;
+  carbs: number;
+}
+
+export interface MealSlot {
+  id: string;
+  name: string;
+  time: string;
 }
 
 export interface SetLog {
