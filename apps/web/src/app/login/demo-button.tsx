@@ -1,0 +1,37 @@
+'use client';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { signIn } from '@/lib/auth-client';
+
+/** Signs in as a throwaway demo user; the server fills the account with sample data on first visit. */
+export function DemoButton({ size = 'md' }: { size?: 'md' | 'lg' }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function start() {
+    setBusy(true);
+    setError(null);
+    const { error } = await signIn.anonymous();
+    if (error) {
+      setError(error.message ?? 'Could not start the demo. Try again.');
+      setBusy(false);
+      return;
+    }
+    router.push('/today');
+  }
+
+  return (
+    <div>
+      <Button size={size} onClick={start} disabled={busy} aria-busy={busy}>
+        {busy ? 'Setting up your demo…' : 'Try the demo'}
+      </Button>
+      {error && (
+        <p role="alert" className="mt-2 text-sm text-bad">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
