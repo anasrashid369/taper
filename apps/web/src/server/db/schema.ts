@@ -1,6 +1,6 @@
 import { relations } from 'drizzle-orm';
 import { boolean, date, doublePrecision, index, integer, jsonb, pgTable, primaryKey, real, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
-import type { PlanThresholds } from '@taper/core';
+import type { Goal, PlanThresholds, Sex } from '@taper/core';
 
 /* ---------- auth (shape required by Better Auth) ---------- */
 
@@ -60,6 +60,9 @@ const day = (name = 'date') => date(name, { mode: 'string' }).notNull();
 /** One row per user: body stats, targets and plan state. */
 export const profile = pgTable('profile', {
   userId: text('user_id').primaryKey().references(() => user.id, { onDelete: 'cascade' }),
+  goal: text('goal').$type<Goal>().notNull().default('muscle'),
+  sex: text('sex').$type<Sex>(),
+  birthYear: smallint('birth_year'),
   heightCm: real('height_cm'),
   startWeightKg: real('start_weight_kg'),
   goalWeightKg: real('goal_weight_kg'),

@@ -35,7 +35,7 @@ export async function seedDemo(repos: Repositories, userId: string, today: DayKe
   if (!(await repos.profiles.claimOnboarding(userId))) return false;
   const rand = rng(42);
   const start = addDays(mondayOf(today), -56);
-  await repos.profiles.update(userId, { startDate: start, heightCm: 184, startWeightKg: 59, goalWeightKg: 68, onboarded: true });
+  await repos.profiles.update(userId, { goal: 'muscle', sex: 'male', birthYear: Number(today.slice(0, 4)) - 24, startDate: start, heightCm: 184, startWeightKg: 59, goalWeightKg: 68, onboarded: true });
 
   // Weight: +0.22 kg/week for five weeks, then flat (the "raise calories" story).
   for (let d = 0; addDays(start, d) <= today; d++) {

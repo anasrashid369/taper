@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, sql } from 'drizzle-orm';
-import type { DayKey, FoodDay, Session } from '@taper/core';
+import { isGoal, type DayKey, type FoodDay, type Session } from '@taper/core';
 import type { Database } from '../db/connect';
 import * as t from '../db/schema';
 import type {
@@ -11,7 +11,7 @@ type ProfileRow = typeof t.profile.$inferSelect;
 
 function toProfile(r: ProfileRow): Profile {
   return {
-    userId: r.userId, heightCm: r.heightCm, startWeightKg: r.startWeightKg, goalWeightKg: r.goalWeightKg, startDate: r.startDate,
+    userId: r.userId, goal: isGoal(r.goal) ? r.goal : 'muscle', sex: r.sex, birthYear: r.birthYear, heightCm: r.heightCm, startWeightKg: r.startWeightKg, goalWeightKg: r.goalWeightKg, startDate: r.startDate,
     programOverride: r.programOverride, kcal: r.kcal, protein: r.protein, fat: r.fat, carbs: r.carbs, kcalStep: r.kcalStep,
     thresholds: r.thresholds, deload: r.deloadFrom && r.deloadTo ? { from: r.deloadFrom, to: r.deloadTo } : null,
     snoozed: r.snoozed, timezone: r.timezone, onboarded: r.onboardedAt !== null,

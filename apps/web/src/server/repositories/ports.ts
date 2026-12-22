@@ -1,8 +1,11 @@
 /** Storage contracts. Services depend on these, never on Drizzle, so storage can be swapped or faked. */
-import type { DayKey, FoodDay, FormSetSummary, PlanThresholds, PostureCheck, Session, SleepLog, WeightLog } from '@taper/core';
+import type { DayKey, FoodDay, Goal, Sex, FormSetSummary, PlanThresholds, PostureCheck, Session, SleepLog, WeightLog } from '@taper/core';
 
 export interface Profile {
   userId: string;
+  goal: Goal;
+  sex: Sex | null;
+  birthYear: number | null;
   heightCm: number | null;
   startWeightKg: number | null;
   goalWeightKg: number | null;

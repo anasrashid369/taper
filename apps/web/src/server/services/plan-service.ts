@@ -35,6 +35,7 @@ export class PlanService {
     const program = currentProgram(PROGRAMS, p.startDate, today, p.programOverride);
     return {
       today,
+      goal: p.goal,
       startDate: p.startDate,
       phase: program.id,
       plannedSessionsPerWeek: sessionsPerWeek(program),
