@@ -1,112 +1,217 @@
+import Image from 'next/image';
+import type { ReactNode } from 'react';
+import { GOAL_INFO, type Goal } from '@taper/core';
 import { ButtonLink } from '@/components/ui/button';
 import { Wordmark } from '@/components/ui/logo';
+import { PHOTOS, pexelsUrl, type Photo } from '@/content/photos';
 import { DemoButton } from './login/demo-button';
 
-const FEATURES = [
-  {
-    n: '01',
-    title: 'A coach that watches your set',
-    body: 'Point your phone at the rack. Pose tracking runs on your device, counts reps, and flags faults like shallow squats, flared elbows or a swinging torso, then tells you what to fix.',
-  },
-  {
-    n: '02',
-    title: 'Replay every set as a skeleton',
-    body: 'Scrub through the set with the skeleton drawn over it. Each rep is scored, and the frame where form broke is marked.',
-  },
-  {
-    n: '03',
-    title: 'Posture checks for the V-taper',
-    body: 'A front photo tracks your shoulder-to-hip ratio as your lats and delts grow. A side photo measures forward-head angle for neck and posture work.',
-  },
-  {
-    n: '04',
-    title: 'A plan that adjusts itself',
-    body: 'Rules read your weigh-ins, food and lifts, then tell you when to add weight, take a deload week or eat 150 kcal more. Each suggestion comes with the numbers behind it.',
-  },
-  {
-    n: '05',
-    title: 'Log a meal from a photo',
-    body: 'Snap your plate. A vision model names the dish and estimates the portion. You confirm or correct it, and it is logged with calories and protein.',
-  },
-];
+const REPO = 'https://github.com/anasrashid369/taper';
+
+const GOAL_PHOTOS: Record<Goal, Photo> = {
+  muscle: PHOTOS.curl,
+  'fat-loss': PHOTOS.kettlebell,
+  strength: PHOTOS.press,
+  fitness: PHOTOS.squatClass,
+};
 
 export default function Home() {
   return (
-    <div className="mx-auto max-w-6xl px-5 sm:px-8">
-      <header className="flex items-center justify-between py-6">
-        <Wordmark />
-        <nav className="flex items-center gap-2">
-          <ButtonLink href="https://github.com/anasrashid369/taper" variant="ghost" size="sm">
-            GitHub
-          </ButtonLink>
-          <ButtonLink href="/login" variant="secondary" size="sm">
-            Sign in
-          </ButtonLink>
-        </nav>
-      </header>
-
+    <>
+      <Hero />
       <main id="main">
-        <section className="grid gap-10 py-14 sm:py-24 lg:grid-cols-[1.3fr_1fr] lg:items-end">
-          <div>
-            <p className="mb-5 font-mono text-xs tracking-wider text-muted uppercase">For skinny beginners building a V-taper</p>
-            <h1 className="font-serif text-5xl leading-[1.02] sm:text-7xl">
-              Train like someone is <em className="text-accent-ink">watching</em>. Because something is.
-            </h1>
-            <p className="mt-6 max-w-xl text-lg text-muted">
-              Taper films your sets and corrects your form, tracks your posture, and changes your plan from what you actually log: weight, food,
-              sleep and lifts.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <DemoButton size="lg" />
-              <ButtonLink href="/login" variant="secondary" size="lg">
-                Create an account
-              </ButtonLink>
-            </div>
-            <p className="mt-3 text-sm text-muted">The demo opens with eight weeks of sample training data. No sign-up needed.</p>
-          </div>
-          <dl className="grid grid-cols-3 gap-4 border-t border-rule pt-6 lg:grid-cols-1 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
-            {[
-              ['On-device', 'pose tracking: video never leaves your phone'],
-              ['9 rules', 'reading your logs every day'],
-              ['56', 'exercises with cues and common mistakes'],
-            ].map(([k, v]) => (
-              <div key={k}>
-                <dt className="font-serif text-3xl">{k}</dt>
-                <dd className="text-sm text-muted">{v}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-
-        <section aria-labelledby="features" className="border-t border-rule py-16">
-          <h2 id="features" className="sr-only">
-            Features
-          </h2>
-          <ol className="grid gap-x-10 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
-            {FEATURES.map((f) => (
-              <li key={f.n}>
-                <p className="font-mono text-xs text-accent-ink">{f.n}</p>
-                <h3 className="mt-2 font-serif text-2xl">{f.title}</h3>
-                <p className="mt-2 text-muted">{f.body}</p>
-              </li>
-            ))}
-            <li className="rounded-xl border border-rule bg-surface p-5">
-              <p className="font-mono text-xs text-muted">Honest limits</p>
-              <p className="mt-2 text-sm text-muted">
-                One camera sees in 2D, so it cannot judge spinal rounding or whether a load is safe. Form feedback is guidance, not a spotter. The
-                rep classifier is trained on a public labelled dataset, and its measured accuracy is published in the repo.
-              </p>
-            </li>
-          </ol>
-        </section>
+        <Goals />
+        <Features />
+        <Limits />
       </main>
+      <Footer />
+    </>
+  );
+}
 
-      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-rule py-8 text-sm text-muted">
+function Hero() {
+  return (
+    <div className="relative isolate overflow-hidden bg-slate-950 text-white">
+      <Image src={PHOTOS.hero.src} alt="" placeholder="blur" preload fetchPriority="high" fill sizes="100vw" className="-z-10 object-cover object-[70%_center]" />
+      {/* One soft navy fade, only where the text sits, so the photo stays the star. */}
+      <div aria-hidden className="absolute inset-0 -z-10 bg-linear-to-r from-slate-950/90 via-slate-950/60 to-slate-950/10 max-sm:bg-slate-950/65" />
+      <div className="mx-auto max-w-6xl px-5 sm:px-8">
+        <header className="flex items-center justify-between py-6">
+          <Wordmark />
+          <nav className="flex items-center gap-2">
+            <ButtonLink href={REPO} variant="glass" size="sm" className="max-sm:hidden">
+              GitHub
+            </ButtonLink>
+            <ButtonLink href="/login" variant="glass" size="sm">
+              Sign in
+            </ButtonLink>
+          </nav>
+        </header>
+        <section className="max-w-xl py-20 sm:py-32">
+          <h1 className="font-display text-5xl leading-[1.05] font-semibold tracking-tight sm:text-6xl">A coach that is watching every rep.</h1>
+          <p className="mt-6 text-lg text-white/85">
+            Taper watches your sets through your phone&rsquo;s camera, tells you how to fix your form, and adjusts your plan from what you log. Whatever
+            you are training for.
+          </p>
+          <div className="mt-9 flex flex-wrap gap-3">
+            <DemoButton size="lg" variant="light" />
+            <ButtonLink href="/login" variant="glass" size="lg">
+              Create an account
+            </ButtonLink>
+          </div>
+          <p className="mt-4 text-sm text-white/75">The demo opens with eight weeks of sample data. No sign-up needed.</p>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function Goals() {
+  return (
+    <section aria-labelledby="goals" className="mx-auto max-w-6xl px-5 py-20 sm:px-8 sm:py-28">
+      <SectionIntro id="goals" eyebrow="For every goal" title="Pick what you are training for. The plan follows.">
+        Your goal sets your calories, protein and the weekly weight change Taper aims for. Change it any time.
+      </SectionIntro>
+      <ul className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        {(Object.keys(GOAL_PHOTOS) as Goal[]).map((g) => (
+          <li key={g} className="overflow-hidden rounded-2xl border border-rule bg-surface shadow-card">
+            <div className="relative aspect-4/3">
+              <Image src={GOAL_PHOTOS[g].src} alt={GOAL_PHOTOS[g].alt} placeholder="blur" fill sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw" className="object-cover" />
+            </div>
+            <div className="p-5">
+              <h3 className="font-display text-lg font-semibold tracking-tight">{GOAL_INFO[g].label}</h3>
+              <p className="mt-1 text-sm text-muted">{GOAL_INFO[g].blurb}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Features() {
+  return (
+    <section aria-labelledby="how" className="border-y border-rule bg-surface">
+      <div className="mx-auto max-w-6xl space-y-24 px-5 py-20 sm:space-y-32 sm:px-8 sm:py-28">
+        <h2 id="how" className="sr-only">
+          How it works
+        </h2>
+        <Feature
+          eyebrow="Form coach"
+          title="Set your phone down. Get coached."
+          media={<PhotoFrame photo={PHOTOS.coach} />}
+        >
+          Pose tracking runs on your phone, so video never leaves it. Taper counts reps, catches faults like shallow squats, flared elbows or a
+          swinging torso, and tells you the one thing to fix. Afterwards, replay the set with your skeleton drawn over it, rep by rep.
+        </Feature>
+        <Feature eyebrow="Adaptive plan" title="A plan that reads your logs." media={<SampleAdvice />} flip>
+          Rules check your weigh-ins, food, sleep and lifts every day. They tell you when to add weight, take a deload week or change calories, and
+          always show the numbers behind it. One tap applies the change.
+        </Feature>
+        <Feature eyebrow="Posture and meals" title="Check posture. Snap your plate." media={<PhotoFrame photo={PHOTOS.overhead} />}>
+          A front and side photo track your shoulder line and forward-head angle over the weeks. For food, take a photo: a vision model names the
+          dish and estimates the portion, and you confirm it before it is logged.
+        </Feature>
+      </div>
+    </section>
+  );
+}
+
+function Limits() {
+  return (
+    <section aria-labelledby="limits" className="mx-auto max-w-3xl px-5 py-20 text-center sm:px-8 sm:py-28">
+      <h2 id="limits" className="font-display text-2xl font-semibold tracking-tight">
+        Honest limits
+      </h2>
+      <p className="mt-4 text-muted">
+        One camera sees in 2D, so it cannot judge spinal rounding or whether a load is safe for you. Form feedback is guidance, not a spotter. The
+        rep classifier is trained on a public labelled dataset, and its measured accuracy is published in the repo.
+      </p>
+      <div className="mt-8 flex justify-center">
+        <DemoButton size="lg" />
+      </div>
+    </section>
+  );
+}
+
+function Footer() {
+  const credits = Object.values(PHOTOS);
+  return (
+    <footer className="border-t border-rule">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-sm text-muted sm:px-8">
         <span>Built with Next.js, MediaPipe, PyTorch and Postgres.</span>
-        <a className="underline underline-offset-4 hover:text-ink" href="https://github.com/anasrashid369/taper">
+        <span>
+          Photos from Pexels:{' '}
+          {credits.map((p, i) => (
+            <span key={p.pexelsId}>
+              <a className="underline underline-offset-4 hover:text-ink" href={pexelsUrl(p.pexelsId)}>
+                {i + 1}
+              </a>
+              {i < credits.length - 1 && ' '}
+            </span>
+          ))}
+        </span>
+        <a className="underline underline-offset-4 hover:text-ink" href={REPO}>
           Source on GitHub
         </a>
-      </footer>
+      </div>
+    </footer>
+  );
+}
+
+function SectionIntro({ id, eyebrow, title, children }: { id: string; eyebrow: string; title: string; children: ReactNode }) {
+  return (
+    <div className="max-w-2xl">
+      <p className="text-sm font-medium text-accent-ink">{eyebrow}</p>
+      <h2 id={id} className="mt-2 font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+        {title}
+      </h2>
+      <p className="mt-4 text-lg text-muted">{children}</p>
+    </div>
+  );
+}
+
+function Feature({ eyebrow, title, media, flip, children }: { eyebrow: string; title: string; media: ReactNode; flip?: boolean; children: ReactNode }) {
+  return (
+    <article className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
+      <div className={flip ? 'lg:order-2' : ''}>
+        <p className="text-sm font-medium text-accent-ink">{eyebrow}</p>
+        <h3 className="mt-2 font-display text-3xl font-semibold tracking-tight">{title}</h3>
+        <p className="mt-4 text-lg text-muted">{children}</p>
+      </div>
+      <div className={flip ? 'lg:order-1' : ''}>{media}</div>
+    </article>
+  );
+}
+
+function PhotoFrame({ photo }: { photo: Photo }) {
+  return (
+    <div className="relative aspect-3/2 overflow-hidden rounded-2xl shadow-card">
+      <Image src={photo.src} alt={photo.alt} placeholder="blur" fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" />
+    </div>
+  );
+}
+
+/** A static picture of what the plan review looks like, built from the same tokens as the app. */
+function SampleAdvice() {
+  const items = [
+    { dot: 'bg-accent', tag: 'Do this', title: 'Two lifts stalled: take a deload week', body: 'Bench and row have not beaten their best in three sessions.' },
+    { dot: 'bg-good', tag: 'On track', title: 'Scale is on plan: +0.18 kg a week', body: 'Inside the 0.15-0.25 kg band for your goal. Change nothing.' },
+  ];
+  return (
+    <div aria-hidden className="rounded-2xl bg-sunk p-5 sm:p-8">
+      <div className="space-y-3">
+        {items.map((a) => (
+          <div key={a.title} className="rounded-xl border border-rule bg-surface p-4 shadow-card">
+            <p className="flex items-center gap-2 text-xs font-medium text-muted">
+              <span className={`size-2 rounded-full ${a.dot}`} />
+              {a.tag}
+            </p>
+            <p className="mt-1.5 font-medium">{a.title}</p>
+            <p className="mt-1 text-sm text-muted">{a.body}</p>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
