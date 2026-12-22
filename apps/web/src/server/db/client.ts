@@ -8,6 +8,9 @@ import { createDatabase, type Database } from './connect';
 const g = globalThis as unknown as { __taperDb?: Promise<Database> };
 
 export function getDb(): Promise<Database> {
-  g.__taperDb ??= createDatabase(process.env.DATABASE_URL);
+  g.__taperDb ??= createDatabase(process.env.DATABASE_URL).catch((err: unknown) => {
+    g.__taperDb = undefined; // let the next request try again instead of caching the failure
+    throw err;
+  });
   return g.__taperDb;
 }
