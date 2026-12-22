@@ -1,8 +1,9 @@
 import { intake } from '../signals';
 import type { Advice, PlanContext, Rule } from '../types';
 import { thousands } from '../../util/format';
+import { GOAL_INFO } from '../../domain/goals';
 
-/** Under-eating is the usual reason a skinny lifter's scale stays flat, so it is checked first. */
+/** Eating well under target explains most stalled progress, whatever the goal, so it is checked first. */
 export class IntakeRule implements Rule {
   readonly id = 'intake';
 
@@ -15,7 +16,10 @@ export class IntakeRule implements Rule {
         id: 'eat',
         severity: 'act',
         title: `You are eating ${thousands(kcal - s.avgKcal)} kcal under target`,
-        body: `On ${s.days} logged days you averaged ${thousands(s.avgKcal)} of ${thousands(kcal)} kcal. A flat scale usually means this, not a slow metabolism. Add a liquid meal (a banana, milk and oats shake is about 565 kcal) before changing the target.`,
+        body:
+          GOAL_INFO[ctx.goal].direction < 0
+            ? `On ${s.days} logged days you averaged ${thousands(s.avgKcal)} of ${thousands(kcal)} kcal. Cutting harder than planned costs muscle, sleep and training quality. Eat closer to the target: it already includes your deficit.`
+            : `On ${s.days} logged days you averaged ${thousands(s.avgKcal)} of ${thousands(kcal)} kcal. Stalled progress usually means this, not a slow metabolism. Add an easy meal (a banana, milk and oats shake is about 565 kcal) before changing the target.`,
         action: { label: 'Open food log', action: { type: 'navigate', to: 'food' } },
       }];
     }

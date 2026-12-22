@@ -15,6 +15,7 @@ export { SleepRule } from './plan/rules/recovery';
 export { FormRule, PostureRule } from './plan/rules/form-posture';
 export * from './domain/program';
 export * from './domain/nutrition';
+export * from './domain/goals';
 export * from './data/exercises';
 export * from './data/programs';
 export * from './data/foods';

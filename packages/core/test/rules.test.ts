@@ -57,6 +57,34 @@ describe('ScaleTrendRule', () => {
   });
 });
 
+describe('ScaleTrendRule on other goals', () => {
+  const rule = new ScaleTrendRule();
+  const cut = (perWeek: number) => context({ goal: 'fat-loss', weights: weighIns(90, perWeek), foodDays: eating(2800) });
+  it('lowers calories when a cut stalls', () => {
+    const [a] = rule.evaluate(cut(0));
+    expect(a).toMatchObject({ id: 'kcal-down', severity: 'act', action: { action: { deltaKcal: -150 } } });
+    expect(a!.title).toContain('stalled');
+  });
+  it('confirms a loss of 0.5-1% a week', () => {
+    // 90 kg: band is a loss of 0.45-0.9 kg a week
+    expect(ids(rule.evaluate(cut(-0.6)))).toEqual(['scale-ok']);
+  });
+  it('adds food when losing too fast', () => {
+    const [a] = rule.evaluate(cut(-1.4));
+    expect(a).toMatchObject({ id: 'kcal-up', severity: 'watch' });
+    expect(a!.title).toContain('Losing fast');
+  });
+  it('never tells someone cutting to raise calories because the scale is flat', () => {
+    expect(ids(rule.evaluate(cut(0)))).not.toContain('kcal-up');
+  });
+  it('holds weight steady for general fitness', () => {
+    const fit = (perWeek: number) => context({ goal: 'fitness', weights: weighIns(75, perWeek), foodDays: eating(2800) });
+    expect(ids(rule.evaluate(fit(0)))).toEqual(['scale-ok']);
+    expect(ids(rule.evaluate(fit(0.5)))).toEqual(['kcal-down']);
+    expect(rule.evaluate(fit(0.5))[0]!.title).toContain('creeping up');
+  });
+});
+
 describe('DeloadRule', () => {
   const rule = new DeloadRule();
   const stalled = (id: string) => [60, 62, 63, 63, 62, 63].map((w, i) => session(addDays('2027-02-01', i * 4), id, [[w, 5]]));
@@ -134,7 +162,7 @@ describe('FormRule and PostureRule', () => {
     const sets = [60, 62, 80, 82].map((score, i) => ({ date: addDays(TODAY, -10 + i), exerciseId: 'squat', score, reps: 5 }));
     expect(ids(new FormRule().evaluate(context({ formSets: sets })))).toEqual(['form-up']);
   });
-  it('tracks forward head and V-taper ratio', () => {
+  it('tracks forward head and shoulder-to-hip ratio', () => {
     const posture = [
       { date: '2027-01-05', view: 'side' as const, forwardHeadDeg: 18 },
       { date: '2027-03-10', view: 'side' as const, forwardHeadDeg: 12 },

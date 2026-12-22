@@ -29,6 +29,7 @@ export function context(over: Partial<PlanContext> = {}): PlanContext {
     keyLifts: ['bench', 'squat', 'row'],
     repRanges: new Map([['bench', [6, 10]], ['squat', [6, 10]], ['row', [8, 12]], ['pulldown', [8, 12]], ['assist-pullup', [6, 10]], ['plank', [30, 60]]]),
     setTargets: DEFAULT_SET_TARGETS,
+    goal: 'muscle',
     thresholds: DEFAULT_THRESHOLDS,
     snoozed: {},
     ...over,

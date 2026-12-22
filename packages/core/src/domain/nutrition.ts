@@ -14,13 +14,3 @@ export function sumMacros(items: readonly Macros[]): Macros {
 
 /** Energy implied by the macros (Atwater factors), for sanity-checking labels and AI estimates. */
 export const atwaterKcal = (m: Omit<Macros, 'kcal'>): number => m.protein * 4 + m.carbs * 4 + m.fat * 9;
-
-/** Starting targets for a lean bulk: maintenance from body weight and activity, plus a small surplus. */
-export function leanBulkTargets(weightKg: number, opts: { surplus?: number; activity?: number; fatPerKg?: number; proteinPerKg?: number } = {}): Macros {
-  const { surplus = 300, activity = 42, fatPerKg = 1, proteinPerKg = 2.2 } = opts; // ~42 kcal/kg covers a lean, active young adult
-  const kcal = Math.round((weightKg * activity + surplus) / 50) * 50;
-  const protein = Math.round(weightKg * proteinPerKg);
-  const fat = Math.round(weightKg * fatPerKg);
-  const carbs = Math.round((kcal - protein * 4 - fat * 9) / 4);
-  return { kcal, protein, fat, carbs };
-}

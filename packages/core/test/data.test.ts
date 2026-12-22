@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { atwaterKcal, currentProgram, EXERCISE_BY_ID, EXERCISES, FOODS, leanBulkTargets, macrosFor, NECK_BLOCK, plannedDay, PROGRAMS, repRangesOf, sessionsPerWeek } from '../src';
+import { atwaterKcal, currentProgram, EXERCISE_BY_ID, EXERCISES, FOODS, GOAL_INFO, GOALS, macrosFor, targetsFor, NECK_BLOCK, plannedDay, PROGRAMS, repRangesOf, sessionsPerWeek } from '../src';
 
 describe('exercise library', () => {
   it('has unique ids', () => expect(new Set(EXERCISES.map((e) => e.id)).size).toBe(EXERCISES.length));
@@ -49,9 +49,23 @@ describe('foods', () => {
     expect(macrosFor(roti, 2).kcal).toBe(220);
     expect(macrosFor(roti, -1).kcal).toBe(0);
   });
-  it('suggests lean-bulk targets that add up', () => {
-    const t = leanBulkTargets(59);
-    expect(t.kcal).toBe(2800);
-    expect(atwaterKcal(t)).toBeCloseTo(t.kcal, -1);
+  it('sets targets from body stats and goal', () => {
+    const body = { weightKg: 59, heightCm: 184, age: 21, sex: 'male' as const };
+    const build = targetsFor('muscle', body);
+    expect(build.kcal).toBe(2850); // Mifflin-St Jeor 1640 x 1.55 + 300
+    expect(build.protein).toBe(118);
+    for (const g of GOALS) expect(atwaterKcal(targetsFor(g, body))).toBeCloseTo(targetsFor(g, body).kcal, -1);
+  });
+  it('orders goals by energy and keeps a floor', () => {
+    const body = { weightKg: 95, heightCm: 178, age: 35, sex: 'male' as const };
+    const kcal = Object.fromEntries(GOALS.map((g) => [g, targetsFor(g, body).kcal]));
+    expect(kcal['fat-loss']).toBeLessThan(kcal.fitness!);
+    expect(kcal.fitness).toBeLessThan(kcal.strength!);
+    expect(kcal.strength).toBeLessThan(kcal.muscle!);
+    expect(targetsFor('fat-loss', { weightKg: 45, heightCm: 150, age: 60, sex: 'female' }).kcal).toBe(1200);
+    expect(targetsFor('fat-loss', { weightKg: 140, heightCm: 190, age: 30, sex: 'male' }).protein).toBe(220);
+  });
+  it('describes each goal', () => {
+    for (const g of GOALS) expect(GOAL_INFO[g].label.length).toBeGreaterThan(3);
   });
 });

@@ -22,9 +22,9 @@ export const DEFAULT_THRESHOLDS: PlanThresholds = {
   snoozeDays: 7,
 };
 
-/** Hard sets per muscle per week from Phase 2, weighted towards the V-taper. */
+/** Hard sets per muscle per week from Phase 2, with extra back and shoulder work for posture and shape. */
 export const DEFAULT_SET_TARGETS: readonly SetTarget[] = [
-  { group: 'lats', label: 'Lats (V-taper)', low: 12, high: 16 },
+  { group: 'lats', label: 'Lats', low: 12, high: 16 },
   { group: 'side', label: 'Side shoulders', low: 10, high: 14 },
   { group: 'chest', label: 'Chest', low: 10, high: 16 },
   { group: 'back', label: 'Mid back', low: 12, high: 16 },

@@ -42,7 +42,7 @@ export class FormRule implements Rule {
   }
 }
 
-/** Tracks the two posture goals: less forward head, and a wider shoulder-to-hip ratio (the V-taper). */
+/** Tracks the two posture goals: less forward head, and a wider shoulder-to-hip ratio (upper-body shape). */
 export class PostureRule implements Rule {
   readonly id = 'posture';
 
@@ -68,7 +68,7 @@ export class PostureRule implements Rule {
     if (firstFront && lastFront && front.length >= 2) {
       const gain = lastFront.shoulderHipRatio! - firstFront.shoulderHipRatio!;
       if (gain >= ctx.thresholds.taperGain) {
-        out.push({ id: 'taper-up', severity: 'good', title: `V-taper ratio up to ${lastFront.shoulderHipRatio!.toFixed(2)}`, body: `Shoulders are wider relative to hips than on ${shortDate(firstFront.date)} (${firstFront.shoulderHipRatio!.toFixed(2)}). The lat and side-delt work is showing.` });
+        out.push({ id: 'taper-up', severity: 'good', title: `Shoulder-to-hip ratio up to ${lastFront.shoulderHipRatio!.toFixed(2)}`, body: `Shoulders are wider relative to hips than on ${shortDate(firstFront.date)} (${firstFront.shoulderHipRatio!.toFixed(2)}). The lat and side-delt work is showing.` });
       }
     }
     return out;

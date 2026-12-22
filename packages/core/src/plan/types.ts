@@ -1,4 +1,5 @@
 import type { DayKey } from '../domain/dates';
+import type { Goal } from '../domain/goals';
 import type {
   Deload, ExerciseInfo, FoodDay, FormSetSummary, MuscleGroup, PostureCheck, Session, SleepLog, Targets, WeightLog,
 } from '../domain/types';
@@ -68,6 +69,8 @@ export interface PlanThresholds {
 
 export interface PlanContext {
   today: DayKey;
+  /** What the user is training for: sets the calorie direction and the healthy rate of weight change. */
+  goal: Goal;
   /** First programme day; null if the user has not set one. */
   startDate: DayKey | null;
   /** 1, 2 or 3 as in the plan. */
