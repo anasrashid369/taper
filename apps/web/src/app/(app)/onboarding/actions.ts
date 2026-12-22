@@ -1,12 +1,15 @@
 'use server';
 import { redirect } from 'next/navigation';
-import { leanBulkTargets } from '@taper/core';
+import { GOAL_INFO, GOALS, targetsFor } from '@taper/core';
 import { z } from 'zod';
 import { safeAction } from '@/server/actions/safe-action';
 import { isTimeZone } from '@/server/clock';
 
 export const completeOnboarding = safeAction(
   z.object({
+    goal: z.enum(GOALS, { message: 'Pick what you are training for.' }),
+    sex: z.enum(['male', 'female'], { message: 'Pick one: it changes the calorie formula.' }),
+    age: z.coerce.number({ message: 'Enter your age.' }).int('Enter your age in whole years.').min(14, 'Taper is for ages 14 and up.').max(90, 'Enter your age in years.'),
     heightCm: z.coerce.number({ message: 'Enter your height.' }).min(120, 'Enter your height in cm.').max(230, 'Enter your height in cm.'),
     weightKg: z.coerce.number({ message: 'Enter your weight.' }).min(30, 'Enter your weight in kg.').max(250, 'Enter your weight in kg.'),
     goalWeightKg: z.coerce.number().min(30).max(250).optional().or(z.literal('').transform(() => undefined)),
@@ -14,8 +17,11 @@ export const completeOnboarding = safeAction(
     timezone: z.string().refine(isTimeZone, 'Unknown time zone.').catch('UTC'),
   }),
   async (input, { user, services, today }) => {
-    const targets = leanBulkTargets(input.weightKg);
+    const targets = targetsFor(input.goal, input);
     await services.repos.profiles.update(user.id, {
+      goal: input.goal,
+      sex: input.sex,
+      birthYear: Number(today.slice(0, 4)) - input.age,
       heightCm: input.heightCm,
       startWeightKg: input.weightKg,
       goalWeightKg: input.goalWeightKg ?? null,
@@ -25,7 +31,7 @@ export const completeOnboarding = safeAction(
       onboarded: true,
     });
     await services.repos.body.logWeight(user.id, today, input.weightKg);
-    await services.repos.coach.log(user.id, today, `Plan created: ${targets.kcal} kcal and ${targets.protein} g protein a day.`);
+    await services.repos.coach.log(user.id, today, `Plan created for "${GOAL_INFO[input.goal].label}": ${targets.kcal} kcal and ${targets.protein} g protein a day.`);
     redirect('/today');
   },
 );
