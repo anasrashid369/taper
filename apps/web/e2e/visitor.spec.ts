@@ -4,8 +4,10 @@ test.describe('a first-time visitor', () => {
   test('sees what the app does and how to try it', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('watching');
-    await expect(page.getByRole('button', { name: 'Try the demo' })).toBeVisible();
-    await expect(page.getByText('Honest limits')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Try the demo' }).first()).toBeVisible();
+    for (const goal of ['Build muscle', 'Lose fat', 'Get stronger', 'Stay fit']) await expect(page.getByRole('heading', { name: goal })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Honest limits' })).toBeVisible();
+    await expect(page.getByText(/skinny/i)).toHaveCount(0);
   });
 
   test('is sent to sign in when opening a private page, then back after', async ({ page }) => {

@@ -1,23 +1,43 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+import { targetsFor } from '@taper/core';
 
-test('a new lifter signs up, sets up a plan and logs a weigh-in', async ({ page }) => {
-  const email = `lifter-${Date.now()}-${Math.random().toString(36).slice(2)}@example.com`;
+async function signUp(page: Page, name: string) {
   await page.goto('/login');
   await page.getByRole('button', { name: 'Create an account' }).click();
-  await page.getByLabel('Name').fill('Asad Test');
-  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Name').fill(name);
+  await page.getByLabel('Email').fill(`lifter-${Date.now()}-${Math.random().toString(36).slice(2)}@example.com`);
   await page.getByLabel('Password').fill('correct-horse-battery');
   await page.getByRole('button', { name: 'Create account' }).click();
-
   await expect(page).toHaveURL(/\/onboarding/);
-  await page.getByLabel('Height').fill('184');
-  await page.getByLabel('Weight this morning').fill('59');
-  await expect(page.getByText('2,800 kcal')).toBeVisible(); // live preview
+}
+
+async function aboutYou(page: Page, b: { sex: 'Male' | 'Female'; age: number; height: number; weight: number }) {
+  await page.getByRole('radio', { name: b.sex, exact: true }).check();
+  await page.getByLabel('Age').fill(String(b.age));
+  await page.getByLabel('Height (cm)').fill(String(b.height));
+  await page.getByLabel('Weight (kg)').fill(String(b.weight));
+  await page.getByRole('button', { name: 'Next' }).click();
+}
+
+test('a new lifter signs up, sets up a plan in three steps and logs a weigh-in', async ({ page }) => {
+  await signUp(page, 'Asad Test');
+
+  // Step 1: the goal. Next refuses to move on without one.
+  await page.getByRole('button', { name: 'Next' }).click();
+  await expect(page.getByRole('heading', { name: 'What are you training for?' })).toBeVisible();
+  await page.getByRole('radio', { name: /Build muscle/ }).check();
+  await page.getByRole('button', { name: 'Next' }).click();
+
+  // Step 2: body stats, then step 3 shows the targets they produce.
+  await aboutYou(page, { sex: 'Male', age: 21, height: 184, weight: 59 });
+  await expect(page.getByText('2,850 kcal')).toBeVisible();
   await page.getByRole('button', { name: 'Build my plan' }).click();
 
   await expect(page).toHaveURL(/\/today/);
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Hi Asad.');
 
+  // Onboarding already logged today's weight, so the log form starts folded away.
+  await page.getByText('Log weight and sleep').click();
   const weight = page.getByLabel('Morning weight');
   await weight.fill('590');
   await page.getByRole('button', { name: 'Log' }).first().click();
@@ -26,6 +46,30 @@ test('a new lifter signs up, sets up a plan and logs a weigh-in', async ({ page 
   await weight.fill('59.3');
   await page.getByRole('button', { name: 'Log' }).first().click();
   await expect(page.getByText('Logged 59.3 kg for today.')).toBeVisible();
+});
+
+test('someone losing fat gets a deficit, and can switch goal later', async ({ page }) => {
+  const body = { sex: 'female', age: 38, heightCm: 165, weightKg: 82 } as const;
+  const cut = targetsFor('fat-loss', body);
+  const fit = targetsFor('fitness', body);
+  await signUp(page, 'Sara Test');
+  await page.getByRole('radio', { name: /Lose fat/ }).check();
+  await page.getByRole('button', { name: 'Next' }).click();
+  await aboutYou(page, { sex: 'Female', age: body.age, height: body.heightCm, weight: body.weightKg });
+  await expect(page.getByText(`${cut.kcal.toLocaleString('en-US')} kcal`)).toBeVisible();
+  await expect(page.getByText('450 kcal under what you burn')).toBeVisible();
+  // Going back keeps what was entered.
+  await page.getByRole('button', { name: 'Back' }).click();
+  await expect(page.getByLabel('Weight (kg)')).toHaveValue('82');
+  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByRole('button', { name: 'Build my plan' }).click();
+  await expect(page.getByRole('heading', { name: new RegExp(`of ${cut.kcal.toLocaleString('en-US')} kcal`) })).toBeVisible();
+
+  await page.getByRole('link', { name: 'Settings' }).first().click();
+  await page.getByRole('radio', { name: 'Stay fit' }).check();
+  await page.getByRole('button', { name: 'Change goal' }).click();
+  await expect(page.getByText('Goal set to Stay fit.')).toBeVisible();
+  await expect(page.getByLabel('Calories (kcal)')).toHaveValue(String(fit.kcal));
 });
 
 test('wrong password shows a clear error', async ({ page }) => {
