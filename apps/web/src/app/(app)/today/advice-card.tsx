@@ -7,7 +7,7 @@ import { useToast } from '@/components/ui/toast';
 import { actOnAdvice, dismissAdvice } from './actions';
 
 const TONE: Record<Advice['severity'], { label: string; dot: string }> = {
-  act: { label: 'Do this', dot: 'bg-accent' },
+  act: { label: 'Do this', dot: 'bg-primary' },
   watch: { label: 'Keep an eye on', dot: 'bg-warn' },
   good: { label: 'Going well', dot: 'bg-good' },
 };
@@ -29,8 +29,8 @@ export function AdviceCard({ advice }: { advice: Advice }) {
     });
 
   return (
-    <article className="rounded-xl border border-rule bg-surface p-4 sm:p-5" aria-busy={pending}>
-      <p className="flex items-center gap-2 font-mono text-[11px] tracking-wider text-muted uppercase">
+    <article className="rounded-2xl border border-rule bg-surface p-5 shadow-card" aria-busy={pending}>
+      <p className="flex items-center gap-2 text-xs font-medium text-muted">
         <span className={`h-2 w-2 rounded-full ${tone.dot}`} aria-hidden />
         {tone.label}
       </p>

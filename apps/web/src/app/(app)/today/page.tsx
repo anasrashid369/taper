@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { addDays, averageWeight, currentProgram, EXERCISE_BY_ID, needsAttention, plannedDay, PROGRAMS, signedChange, sumMacros } from '@taper/core';
 import { ButtonLink } from '@/components/ui/button';
-import { Card, CardHeader, Meter, Stat } from '@/components/ui/card';
+import { Card, Meter, Stat } from '@/components/ui/card';
+import { Disclosure } from '@/components/ui/disclosure';
 import { requireContext } from '@/server/session';
 import { AdviceList } from './advice-list';
 import { logSleep, logWeight } from './actions';
@@ -37,101 +38,114 @@ async function Today() {
   const todo = needsAttention(advice);
   const first = user.name.split(' ')[0];
 
+  const sleptLast = sleep.find((s) => s.date === today)?.hours;
+  const kcalLeft = profile.kcal - Math.round(eaten.kcal);
+
   return (
-    <div className="space-y-8">
-      {user.isDemo && (
-        <p className="rounded-xl border border-accent/40 bg-accent/10 px-4 py-3 text-sm">
-          You are in the demo, with eight weeks of sample data. <a href="/login" className="font-medium underline underline-offset-4">Create an account</a> to keep what you log.
-        </p>
-      )}
+    <div className="mx-auto max-w-2xl space-y-10">
       <header>
-        <p className="font-mono text-xs tracking-wider text-muted uppercase">{longDate(today)}</p>
-        <h1 className="mt-1 font-serif text-4xl sm:text-5xl">
+        <p className="text-sm text-muted">{longDate(today)}</p>
+        <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight sm:text-4xl">
           {user.isDemo ? 'Good to see you.' : `Hi ${first}.`}{' '}
           <span className="text-muted">{todo ? `${todo} ${todo === 1 ? 'thing needs' : 'things need'} you.` : 'You are on plan.'}</span>
         </h1>
+        {user.isDemo && (
+          <p className="mt-3 text-sm text-muted">
+            You are in the demo, with eight weeks of sample data.{' '}
+            <a href="/login" className="font-medium text-accent-ink underline underline-offset-4">
+              Create an account
+            </a>{' '}
+            to keep what you log.
+          </p>
+        )}
       </header>
 
-      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-        <section aria-labelledby="review-h" className="space-y-3">
-          <h2 id="review-h" className="font-serif text-2xl">
-            Your plan review
-          </h2>
-          <AdviceList advice={advice} />
-        </section>
+      <section aria-labelledby="review-h" className="space-y-3">
+        <h2 id="review-h" className="font-display text-xl font-semibold tracking-tight">
+          Your plan review
+        </h2>
+        <AdviceList advice={advice} visible={2} />
+      </section>
 
-        <div className="space-y-6">
-          <Card>
-            <CardHeader eyebrow={`${program.name} · phase ${program.id}`} title={session ? session.title : 'Rest day'} />
-            {session ? (
-              <>
-                <p className="text-sm text-muted">{session.focus}</p>
-                <ul className="mt-3 space-y-1 text-sm">
-                  {session.exercises.slice(0, 5).map((e) => (
+      <section aria-labelledby="session-h">
+        <Card>
+          <p className="text-sm text-muted">
+            {program.name} · phase {program.id}
+          </p>
+          <h2 id="session-h" className="mt-1 font-display text-xl font-semibold tracking-tight">
+            {session ? session.title : 'Rest day'}
+          </h2>
+          {session ? (
+            <>
+              <p className="mt-1 text-muted">
+                {session.focus} · {session.exercises.length} exercises
+              </p>
+              <ButtonLink href="/train" className="mt-5 w-full sm:w-auto">
+                Start session
+              </ButtonLink>
+              <Disclosure summary="See the exercises" className="mt-4 border-t border-rule pt-2">
+                <ul className="space-y-1.5 text-sm">
+                  {session.exercises.map((e) => (
                     <li key={e.exerciseId} className="flex justify-between gap-3">
                       <span>{EXERCISE_BY_ID.get(e.exerciseId)?.name ?? e.exerciseId}</span>
-                      <span className="font-mono text-muted">
-                        {e.sets}×{e.reps[0]}–{e.reps[1]}
+                      <span className="text-muted tabular">
+                        {e.sets} × {e.reps[0]}–{e.reps[1]}
                       </span>
                     </li>
                   ))}
-                  {session.exercises.length > 5 && <li className="text-muted">and {session.exercises.length - 5} more</li>}
                 </ul>
-                <ButtonLink href="/train" className="mt-4 w-full">
-                  Start session
-                </ButtonLink>
-              </>
-            ) : (
-              <p className="text-sm text-muted">Recovery is when muscle is built. Eat your target and get to bed on time.</p>
-            )}
-          </Card>
+              </Disclosure>
+            </>
+          ) : (
+            <p className="mt-1 text-muted">Recovery is when muscle is built. Eat your target and get to bed on time.</p>
+          )}
+        </Card>
+      </section>
 
-          <Card>
-            <CardHeader eyebrow="Food today" title={`${Math.round(eaten.kcal).toLocaleString('en-US')} of ${profile.kcal.toLocaleString('en-US')} kcal`} />
-            <div className="space-y-3">
-              <Meter value={eaten.kcal} max={profile.kcal} label="Calories eaten against target" />
-              <div className="flex items-center justify-between text-sm">
-                <span>Protein</span>
-                <span className="font-mono">
-                  {Math.round(eaten.protein)} / {profile.protein} g
-                </span>
-              </div>
-              <Meter value={eaten.protein} max={profile.protein} label="Protein eaten against target" />
+      <section aria-labelledby="glance-h" className="space-y-3">
+        <h2 id="glance-h" className="font-display text-xl font-semibold tracking-tight">
+          Today at a glance
+        </h2>
+        <Card className="space-y-6">
+          <div>
+            <div className="mb-2 flex items-baseline justify-between gap-3">
+              <h3 className="font-medium">
+                {Math.round(eaten.kcal).toLocaleString('en-US')} of {profile.kcal.toLocaleString('en-US')} kcal
+              </h3>
+              <span className="text-sm text-muted">{kcalLeft > 0 ? `${kcalLeft.toLocaleString('en-US')} to go` : 'Target reached'}</span>
             </div>
-          </Card>
-
-          <Card>
-            <CardHeader eyebrow="Body" title="Log today" />
-            <div className="mb-5 grid grid-cols-2 gap-4">
-              <Stat label="7-day average" value={avg ? avg.toFixed(1) : '–'} unit="kg" hint={avg && avgBefore ? `${signedChange(avg - avgBefore)} kg vs last week` : 'Weigh in daily for a trend'} />
-              <Stat label="Sleep last night" value={sleep.find((s) => s.date === today)?.hours ?? '–'} unit="h" />
+            <Meter value={eaten.kcal} max={profile.kcal} label="Calories eaten against target" />
+            <p className="mt-2 text-sm text-muted tabular">
+              Protein {Math.round(eaten.protein)} of {profile.protein} g
+            </p>
+          </div>
+          <div className="grid grid-cols-2 gap-4 border-t border-rule pt-5">
+            <Stat label="Weight, 7-day average" value={avg ? avg.toFixed(1) : '–'} unit="kg" hint={avg && avgBefore ? `${signedChange(avg - avgBefore)} kg vs last week` : 'Weigh in daily for a trend'} />
+            <Stat label="Sleep last night" value={sleptLast ?? '–'} unit="h" />
+          </div>
+          <Disclosure summary="Log weight and sleep" defaultOpen={todayWeight === undefined} className="border-t border-rule pt-2">
+            <div className="grid gap-2 sm:grid-cols-2 sm:gap-4">
+              <QuickLog action={logWeight} name="kg" label="Morning weight" unit="kg" step="0.1" placeholder="72.4" defaultValue={todayWeight} />
+              <QuickLog action={logSleep} name="hours" label="Hours slept" unit="h" step="0.5" placeholder="7.5" defaultValue={sleptLast} />
             </div>
-            <div className="space-y-2">
-              <QuickLog action={logWeight} name="kg" label="Morning weight" unit="kg" step="0.1" placeholder="59.4" defaultValue={todayWeight} />
-              <QuickLog action={logSleep} name="hours" label="Hours slept" unit="h" step="0.5" placeholder="7.5" />
-            </div>
-          </Card>
-        </div>
-      </div>
+          </Disclosure>
+        </Card>
+      </section>
     </div>
   );
 }
 
 function TodaySkeleton() {
   return (
-    <div className="animate-pulse space-y-8" aria-label="Loading today">
+    <div className="mx-auto max-w-2xl animate-pulse space-y-10" aria-label="Loading today">
       <div className="h-16 w-2/3 rounded-lg bg-sunk" />
-      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-        <div className="space-y-3">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="h-36 rounded-xl bg-sunk" />
-          ))}
-        </div>
-        <div className="space-y-6">
-          <div className="h-56 rounded-xl bg-sunk" />
-          <div className="h-40 rounded-xl bg-sunk" />
-        </div>
+      <div className="space-y-3">
+        {[0, 1].map((i) => (
+          <div key={i} className="h-36 rounded-2xl bg-sunk" />
+        ))}
       </div>
+      <div className="h-40 rounded-2xl bg-sunk" />
+      <div className="h-56 rounded-2xl bg-sunk" />
     </div>
   );
 }
