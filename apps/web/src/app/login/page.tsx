@@ -14,7 +14,7 @@ export default function LoginPage() {
       <Link href="/" className="mb-10 self-start" aria-label="Taper home">
         <Wordmark />
       </Link>
-      <h1 className="font-serif text-4xl">Welcome</h1>
+      <h1 className="font-display font-semibold tracking-tight text-4xl">Welcome</h1>
       <p className="mt-2 mb-8 text-muted">Sign in to keep your training, food and form history in one place.</p>
       <Suspense>
         <LoginForm google={env.googleEnabled} />

@@ -1,11 +1,11 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button, type Variant } from '@/components/ui/button';
 import { signIn } from '@/lib/auth-client';
 
 /** Signs in as a throwaway demo user; the server fills the account with sample data on first visit. */
-export function DemoButton({ size = 'md' }: { size?: 'md' | 'lg' }) {
+export function DemoButton({ size = 'md', variant = 'primary' }: { size?: 'md' | 'lg'; variant?: Variant }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -24,11 +24,11 @@ export function DemoButton({ size = 'md' }: { size?: 'md' | 'lg' }) {
 
   return (
     <div>
-      <Button size={size} onClick={start} disabled={busy} aria-busy={busy}>
+      <Button size={size} variant={variant} onClick={start} disabled={busy} aria-busy={busy}>
         {busy ? 'Setting up your demo…' : 'Try the demo'}
       </Button>
       {error && (
-        <p role="alert" className="mt-2 text-sm text-bad">
+        <p role="alert" className="mt-2 rounded-md bg-surface px-2 py-1 text-sm text-bad">
           {error}
         </p>
       )}

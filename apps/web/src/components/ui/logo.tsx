@@ -1,4 +1,4 @@
-/** The Taper mark: a V-taper torso drawn as two strokes, the waist in the accent colour. */
+/** The Taper mark: a tapered torso drawn as two strokes, the waist in the accent colour. */
 export function Logo({ className = 'h-7 w-7' }: { className?: string }) {
   return (
     <svg viewBox="0 0 26 26" className={className} fill="none" strokeWidth={2.4} strokeLinejoin="miter" strokeLinecap="square" aria-hidden>
@@ -12,7 +12,7 @@ export function Wordmark() {
   return (
     <span className="inline-flex items-center gap-2">
       <Logo />
-      <span className="font-serif text-2xl leading-none">Taper</span>
+      <span className="font-display font-semibold tracking-tight text-2xl leading-none">Taper</span>
     </span>
   );
 }
