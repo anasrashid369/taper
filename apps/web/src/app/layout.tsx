@@ -1,28 +1,32 @@
 import type { Metadata, Viewport } from 'next';
-import { Geist, Geist_Mono } from 'next/font/google';
+import { Archivo, Instrument_Sans } from 'next/font/google';
 import './globals.css';
 
-const geist = Geist({ variable: '--font-geist', subsets: ['latin'] });
-const geistMono = Geist_Mono({ variable: '--font-geist-mono', subsets: ['latin'] });
+/** Headlines and big numbers. Variable width, so `display` can widen it slightly. */
+const headline = Archivo({ variable: '--font-headline', subsets: ['latin'], axes: ['wdth'], display: 'swap' });
+/** Body text. */
+const body = Instrument_Sans({ variable: '--font-body', subsets: ['latin'], display: 'swap' });
 
 export const metadata: Metadata = {
-  title: { default: 'Taper: an AI gym coach that watches your form', template: '%s · Taper' },
-  description: 'Taper watches your sets and corrects your form, checks your posture, adjusts your plan from your logs, and logs meals from a photo. For any goal: muscle, fat loss, strength or fitness.',
+  title: { default: 'Taper: a gym coach that adjusts as you do', template: '%s · Taper' },
+  description:
+    'Pick a goal, log your weight, meals and measurements, and Taper adjusts your calories and plan, telling you why. For building muscle, losing fat, getting stronger or staying fit.',
   applicationName: 'Taper',
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f7f9fc' },
-    { media: '(prefers-color-scheme: dark)', color: '#091018' },
-  ],
+  themeColor: '#08111c',
+  colorScheme: 'dark',
 };
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="en" className={`${geist.variable} ${geistMono.variable} h-full antialiased`}>
+    <html lang="en" className={`${headline.variable} ${body.variable} h-full antialiased`}>
       <body className="min-h-full font-sans text-[15px] leading-normal">
-        <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-ink focus:px-3 focus:py-2 focus:text-on-ink">
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-ink focus:px-3 focus:py-2 focus:text-on-ink"
+        >
           Skip to content
         </a>
         {children}

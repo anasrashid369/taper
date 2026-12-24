@@ -1,89 +1,116 @@
 @import 'tailwindcss';
 
 /*
- * Taper design tokens: cool off-white and deep navy, one muted teal accent.
- * Every text colour is at least 4.5:1 on paper, surface and sunk, in light and dark;
- * borders that outline inputs (rule-strong) are at least 3:1.
+ * Taper design tokens. Dark only: ink navy ground, slate surfaces, one teal-to-blue signature.
+ *
+ * Contrast (WCAG 2.x), checked against ink, surface and raised:
+ *   ink text 13.1:1 or more · muted 5.8:1 or more · teal 8.2:1 or more · blue text 4.9:1 or more
+ *   amber 8.7:1 or more · good 9.1:1 or more · bad 6.7:1 or more · input borders (rule-strong) 3.3:1 or more
+ * Text on the gradient is always ink (4.9:1 at the blue end); white on #3A7BFF is only 3.85:1.
+ *
+ * The gradient is reserved for: the landing preview, primary buttons, progress and chart fills.
+ * Amber is reserved for things that need attention.
  */
 :root {
-  color-scheme: light dark;
-  --paper: oklch(98.2% 0.004 240);
-  --surface: oklch(100% 0 0);
-  --sunk: oklch(95.8% 0.007 240);
-  --ink: oklch(23% 0.03 255);
-  --muted: oklch(48% 0.02 255);
-  --rule: oklch(91% 0.008 250);
-  --rule-strong: oklch(64% 0.015 250);
-  --accent: oklch(72% 0.11 190);
-  --accent-soft: oklch(94% 0.03 195);
-  --accent-ink: oklch(47% 0.085 205);
-  --primary: oklch(45% 0.085 210);
-  --on-primary: oklch(99% 0 0);
-  --good: oklch(50% 0.11 155);
-  --warn: oklch(53% 0.11 70);
-  --bad: oklch(52% 0.17 25);
-  --on-ink: oklch(98% 0.004 240);
-  --shadow: 0 1px 2px oklch(23% 0.03 255 / 0.05), 0 4px 16px oklch(23% 0.03 255 / 0.05);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: oklch(17% 0.02 255);
-    --surface: oklch(21% 0.022 255);
-    --sunk: oklch(14.5% 0.018 255);
-    --ink: oklch(95% 0.008 240);
-    --muted: oklch(71% 0.02 250);
-    --rule: oklch(29% 0.022 255);
-    --rule-strong: oklch(53% 0.025 255);
-    --accent: oklch(76% 0.11 185);
-    --accent-soft: oklch(30% 0.05 200);
-    --accent-ink: oklch(81% 0.1 185);
-    --primary: oklch(79% 0.11 185);
-    --on-primary: oklch(19% 0.03 255);
-    --good: oklch(77% 0.13 155);
-    --warn: oklch(83% 0.12 80);
-    --bad: oklch(73% 0.15 25);
-    --on-ink: oklch(17% 0.02 255);
-    --shadow: 0 1px 2px oklch(0% 0 0 / 0.3), 0 4px 16px oklch(0% 0 0 / 0.25);
-  }
+  color-scheme: dark;
+  --paper: #08111c;
+  --surface: #121c2a;
+  --raised: #1a2636;
+  --sunk: #0c1622;
+  --ink: #e8eef5;
+  --muted: #8fa1b8;
+  --rule: #1f2c3d;
+  --rule-strong: #64768f;
+  --teal: #55d1c4;
+  --blue: #3a7bff;
+  --blue-ink: #5b8dff;
+  --accent: var(--teal);
+  --accent-ink: var(--teal);
+  --accent-soft: #10302f;
+  --primary: var(--teal);
+  --on-primary: #08111c;
+  --good: #7ddb9b;
+  --warn: #ffb457;
+  --warn-soft: #33260f;
+  --bad: #ff8a7a;
+  --on-ink: #08111c;
+  --signature: linear-gradient(135deg, var(--teal) 0%, var(--blue) 100%);
+  --shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 12px 32px -16px rgb(0 0 0 / 0.6);
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 }
 
 @theme inline {
   --color-paper: var(--paper);
   --color-surface: var(--surface);
+  --color-raised: var(--raised);
   --color-sunk: var(--sunk);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-rule: var(--rule);
   --color-rule-strong: var(--rule-strong);
+  --color-teal: var(--teal);
+  --color-blue: var(--blue);
+  --color-blue-ink: var(--blue-ink);
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
   --color-accent-ink: var(--accent-ink);
   --color-primary: var(--primary);
   --color-on-primary: var(--on-primary);
-  --shadow-card: var(--shadow);
   --color-good: var(--good);
   --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
   --color-bad: var(--bad);
   --color-on-ink: var(--on-ink);
-  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-  --font-display: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --shadow-card: var(--shadow);
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-headline), ui-sans-serif, system-ui, sans-serif;
+  --ease-out: var(--ease-out);
+  --radius-card: 14px;
+}
+
+/* Motion on first paint. Transform and opacity only; prefers-reduced-motion cuts them to nothing (below). */
+@theme {
+  --animate-rise: rise 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-wipe: wipe 900ms cubic-bezier(0.65, 0, 0.35, 1) both;
+  --animate-indeterminate: indeterminate 1.1s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+  }
+  @keyframes wipe {
+    to {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes indeterminate {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(250%);
+    }
+  }
 }
 
 @layer base {
+  html {
+    background: var(--paper);
+  }
   body {
     background: var(--paper);
     color: var(--ink);
-    font-feature-settings: 'ss01', 'cv11';
+    font-feature-settings: 'ss01';
   }
   :focus-visible {
-    outline: 2px solid var(--accent-ink);
+    outline: 2px solid var(--teal);
     outline-offset: 2px;
-    border-radius: 4px;
+    border-radius: 6px;
   }
   ::selection {
-    background: var(--accent-soft);
+    background: rgb(85 209 196 / 0.3);
     color: var(--ink);
   }
   h1,
@@ -100,8 +127,44 @@
   }
 }
 
+/* A range input in the brand colour, with a thumb big enough for a thumb. */
+@utility range {
+  accent-color: var(--teal);
+  height: 1.75rem;
+  cursor: pointer;
+}
+
 @utility tabular {
   font-variant-numeric: tabular-nums;
+}
+
+/* Headlines and big numbers: Archivo, slightly expanded and heavy, tight tracking. */
+@utility display {
+  font-family: var(--font-headline), ui-sans-serif, system-ui, sans-serif;
+  font-stretch: 112%;
+  font-weight: 760;
+  letter-spacing: -0.025em;
+  line-height: 1.02;
+}
+
+/* The signature: teal into ocean blue. Use it for fills, never for body text. */
+@utility bg-signature {
+  background-image: var(--signature);
+}
+
+/* Gradient text, kept for big numbers on the landing preview only. */
+@utility text-signature {
+  background-image: var(--signature);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* The taper angle: a section edge that rises 2 degrees from left to right. */
+@utility edge-taper {
+  clip-path: polygon(0 3.5vw, 100% 0, 100% 100%, 0 100%);
+  margin-top: -3.5vw;
+  padding-top: calc(3.5vw + 4rem);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -109,6 +172,8 @@
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

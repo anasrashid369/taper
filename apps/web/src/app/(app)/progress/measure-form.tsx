@@ -22,7 +22,7 @@ export function MeasureForm({ today }: { today: Measurement | null }) {
                 {SITE_INFO[site].label}
               </label>
               <div className="relative">
-                <Input id={id} name={site} type="number" inputMode="decimal" step="0.1" min={10} max={200} defaultValue={today?.cm[site]} aria-invalid={error ? true : undefined} aria-describedby={`${id}-hint`} className="pr-10 font-mono" />
+                <Input id={id} name={site} type="number" inputMode="decimal" step="0.1" min={10} max={200} defaultValue={today?.cm[site]} aria-invalid={error ? true : undefined} aria-describedby={`${id}-hint`} className="pr-10 tabular" />
                 <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-sm text-muted">cm</span>
               </div>
               <p id={`${id}-hint`} className={`text-xs ${error ? 'text-bad' : 'text-muted'}`}>

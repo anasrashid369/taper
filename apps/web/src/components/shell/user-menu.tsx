@@ -9,7 +9,7 @@ export function UserMenu({ name, image, isDemo }: { name: string; image: string 
   const initials = name.split(/\s+/).map((p) => p[0]).join('').slice(0, 2).toUpperCase();
   return (
     <div className="relative">
-      <button type="button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-rule bg-sunk font-mono text-xs">
+      <button type="button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-rule bg-sunk text-xs font-semibold">
         {/* eslint-disable-next-line @next/next/no-img-element -- 36px external avatar; optimising it is not worth a remote-image config */}
         {image ? <img src={image} alt="" className="h-full w-full object-cover" referrerPolicy="no-referrer" /> : initials}
         <span className="sr-only">Account menu for {name}</span>
