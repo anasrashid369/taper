@@ -1,6 +1,6 @@
 'use client';
 import { useActionState, useEffect, useRef, useState, useSyncExternalStore, type ChangeEvent, type ReactNode } from 'react';
-import { GOAL_INFO, GOALS, isGoal, targetsFor, toDayKey, type Goal, type Sex } from '@taper/core';
+import { bmi, FAT_PER_MEAL_CAP_G, GOAL_INFO, GOALS, isGoal, suggestsLeanBulk, targetsFor, type Goal, type Sex } from '@taper/core';
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/field';
 import type { ActionResult } from '@/server/actions/safe-action';
@@ -8,6 +8,8 @@ import { completeOnboarding } from './actions';
 
 const noop = () => () => {};
 const browserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+/** The calendar date in a zone, as YYYY-MM-DD. */
+const dayIn = (timeZone: string) => new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
 const STEPS = [
   { title: 'What are you training for?', fields: ['goal'] },
@@ -23,6 +25,7 @@ export function OnboardingForm() {
   const [step, setStep] = useState(0);
   const [goal, setGoal] = useState<Goal | ''>('');
   const [body, setBody] = useState<Body>({ sex: '', age: '', heightCm: '', weightKg: '' });
+  const [lowFat, setLowFat] = useState(false);
   const tz = useSyncExternalStore(noop, browserTimeZone, () => 'UTC');
   const form = useRef<HTMLFormElement>(null);
   const stepEl = (i: number) => form.current?.querySelector<HTMLFieldSetElement>(`[data-step="${i}"]`);
@@ -50,8 +53,9 @@ export function OnboardingForm() {
   }
 
   const preview = goal && body.sex && Number(body.age) >= 14 && Number(body.heightCm) >= 120 && Number(body.weightKg) >= 30
-    ? targetsFor(goal, { sex: body.sex, age: Number(body.age), heightCm: Number(body.heightCm), weightKg: Number(body.weightKg) })
+    ? targetsFor(goal, { sex: body.sex, age: Number(body.age), heightCm: Number(body.heightCm), weightKg: Number(body.weightKg) }, { lowFatMeals: lowFat })
     : null;
+  const suggestTrack = preview && goal ? suggestsLeanBulk(goal, Number(body.weightKg), Number(body.heightCm)) : false;
   const setField = (k: keyof Body) => (e: ChangeEvent<HTMLInputElement>) => setBody((b) => ({ ...b, [k]: e.target.value }));
 
   return (
@@ -96,12 +100,31 @@ export function OnboardingForm() {
       <Step index={2} current={step}>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="First gym day" htmlFor="startDate" error={err('startDate')} hint="The plan counts weeks from here.">
-            <Input id="startDate" name="startDate" type="date" required defaultValue={toDayKey(new Date())} aria-invalid={!!err('startDate')} />
+            {/* Keyed by zone: the server renders in UTC, then the browser's own date replaces it. */}
+            <Input key={tz} id="startDate" name="startDate" type="date" required defaultValue={dayIn(tz)} aria-invalid={!!err('startDate')} />
           </Field>
           <Field label="Goal weight (optional)" htmlFor="goalWeightKg" error={err('goalWeightKg')} hint="In kg. Leave it empty if you have none.">
             <Input id="goalWeightKg" name="goalWeightKg" type="number" inputMode="decimal" step="0.1" min={30} max={250} />
           </Field>
         </div>
+        {suggestTrack && (
+          <div className="rounded-2xl border border-rule bg-surface p-5">
+            <p className="font-medium">
+              Your BMI is {bmi(Number(body.weightKg), Number(body.heightCm)).toFixed(1)}: the Skinny to muscular track was built for this.
+            </p>
+            <p className="mt-1 text-sm text-muted">{GOAL_INFO['lean-bulk'].blurb}</p>
+            <Button variant="secondary" size="sm" className="mt-3" onClick={() => setGoal('lean-bulk')}>
+              Use this track instead
+            </Button>
+          </div>
+        )}
+        <label className="flex cursor-pointer items-start gap-3">
+          <input type="checkbox" name="lowFatMeals" checked={lowFat} onChange={(e) => setLowFat(e.target.checked)} className="mt-1 size-4 accent-(--primary)" />
+          <span>
+            <span className="font-medium">Keep meals low in fat</span>
+            <span className="mt-0.5 block text-sm text-muted">If fatty food upsets your stomach. About {FAT_PER_MEAL_CAP_G} g of fat a meal at most.</span>
+          </span>
+        </label>
         <div className="rounded-2xl bg-accent-soft p-5" aria-live="polite">
           <p className="text-sm font-medium text-accent-ink">Your daily targets</p>
           {preview && goal ? (
@@ -110,7 +133,9 @@ export function OnboardingForm() {
               <p className="mt-1 text-sm">
                 {preview.protein} g protein · {preview.carbs} g carbs · {preview.fat} g fat
               </p>
-              <p className="mt-3 text-sm text-muted">{targetNote(goal)} The plan adjusts this from your weigh-ins.</p>
+              <p className="mt-3 text-sm text-muted">
+                For {GOAL_INFO[goal].label.toLowerCase()}. {targetNote(goal)} The plan adjusts this from your weigh-ins.
+              </p>
             </>
           ) : (
             <p className="mt-1 text-sm text-muted">Fill in the earlier steps to see them.</p>

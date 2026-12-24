@@ -4,6 +4,7 @@ import { shortDate } from '@taper/core';
 import { Card, CardHeader } from '@/components/ui/card';
 import { requireContext } from '@/server/session';
 import { GoalForm } from './goal-form';
+import { MealPrefsForm } from './meal-prefs-form';
 import { TargetsForm } from './targets-form';
 
 export const metadata: Metadata = { title: 'Settings' };
@@ -22,6 +23,10 @@ async function Settings() {
         <CardHeader title="Daily targets" />
         {/* Remount when the server changes the numbers (a goal change), so the inputs show them. */}
         <TargetsForm key={Object.values(targets).join('-')} values={targets} />
+      </Card>
+      <Card>
+        <CardHeader title="Meals" />
+        <MealPrefsForm lowFatMeals={profile.lowFatMeals} />
       </Card>
       <Card>
         <details className="group">

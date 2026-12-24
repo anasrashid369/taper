@@ -1,6 +1,6 @@
 'use server';
 import { refresh } from 'next/cache';
-import { GOAL_INFO, GOALS, targetsFor } from '@taper/core';
+import { fatAndCarbs, GOAL_INFO, GOALS, targetsFor } from '@taper/core';
 import { z } from 'zod';
 import { safeAction } from '@/server/actions/safe-action';
 
@@ -26,7 +26,7 @@ export const changeGoal = safeAction(
     const weightKg = weights.at(-1)?.kg ?? p.startWeightKg;
     const label = GOAL_INFO[goal].label;
     if (p.sex && p.birthYear && p.heightCm && weightKg) {
-      const targets = targetsFor(goal, { sex: p.sex, age: Number(today.slice(0, 4)) - p.birthYear, heightCm: p.heightCm, weightKg });
+      const targets = targetsFor(goal, { sex: p.sex, age: Number(today.slice(0, 4)) - p.birthYear, heightCm: p.heightCm, weightKg }, { lowFatMeals: p.lowFatMeals });
       await services.repos.profiles.update(user.id, { goal, ...targets });
       await services.repos.coach.log(user.id, today, `Goal changed to "${label}": targets reset to ${targets.kcal} kcal and ${targets.protein} g protein.`);
     } else {
@@ -36,5 +36,25 @@ export const changeGoal = safeAction(
     }
     refresh();
     return { ok: true, message: `Goal set to ${label}.` };
+  },
+);
+
+export const saveMealPrefs = safeAction(
+  z.object({ lowFatMeals: z.enum(['on', 'off']).transform((v) => v === 'on') }),
+  async ({ lowFatMeals }, { user, services, today }) => {
+    const p = await services.repos.profiles.get(user.id);
+    if (p.lowFatMeals === lowFatMeals) return { ok: true, message: 'Nothing to change.' };
+    // Same calories and protein: only the split between fat and carbohydrate moves.
+    const weights = await services.repos.body.weights(user.id);
+    const weightKg = weights.at(-1)?.kg ?? p.startWeightKg ?? 70;
+    const split = fatAndCarbs(p.kcal, p.protein, weightKg, { lowFatMeals });
+    await services.repos.profiles.update(user.id, { lowFatMeals, ...split });
+    await services.repos.coach.log(
+      user.id,
+      today,
+      lowFatMeals ? `Low-fat meals on: fat set to ${split.fat} g a day, at most about 20 g a meal.` : `Low-fat meals off: fat set to ${split.fat} g a day.`,
+    );
+    refresh();
+    return { ok: true, message: lowFatMeals ? `Fat target is now ${split.fat} g, carbs ${split.carbs} g.` : `Fat target is back to ${split.fat} g.` };
   },
 );
