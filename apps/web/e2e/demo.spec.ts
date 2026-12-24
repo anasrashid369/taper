@@ -24,3 +24,14 @@ test('the demo opens with sample data and the plan can raise calories', async ({
   await page.locator('summary', { hasText: 'Plan changes' }).click();
   await expect(page.getByRole('listitem').filter({ hasText: 'Raised the calorie target to 2950 kcal.' })).toBeVisible();
 });
+
+test('trying the demo again goes back to the same demo instead of failing', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Try the demo' }).first().click();
+  await expect(page).toHaveURL(/\/today/, { timeout: 30_000 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Try the demo' }).first().click();
+  await expect(page).toHaveURL(/\/today/);
+  await expect(page.getByText('You are in the demo')).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: /cannot sign in/i })).toHaveCount(0);
+});
