@@ -42,18 +42,32 @@ test('the skinny-to-muscular track: plan, eating, the look and the tape', async 
   await page.getByText('Neck training').click();
   await expect(page.getByText('Never train the neck to failure.')).toBeVisible();
 
-  // Progress: the demo's two tape checks compared, and a new one with a typo caught.
+  // Progress: the weight trend, the demo's two tape checks compared, and a new one with a typo caught.
   await page.getByRole('link', { name: 'Progress' }).first().click();
+  // The chart reads out any day from the keyboard, and the range buttons change what it covers.
+  const chart = page.getByRole('slider', { name: 'Weigh-in day' });
+  await chart.focus();
+  await page.keyboard.press('End');
+  await expect(chart).toHaveAttribute('aria-valuetext', /weighed \d+\.\d kg, 7-day average \d+\.\d kg/);
+  const last = await chart.getAttribute('aria-valuemax');
+  await page.getByRole('button', { name: 'All weigh-ins' }).click();
+  await expect(page.getByRole('button', { name: 'All weigh-ins' })).toHaveAttribute('aria-pressed', 'true');
+  expect(Number(await chart.getAttribute('aria-valuemax'))).toBeGreaterThan(Number(last));
   const change = page.getByRole('region', { name: 'What changed' });
   await expect(change.getByRole('row', { name: /Chest/ })).toContainText('+1.5 cm');
-  await page.getByLabel('Upper arm').fill('263');
-  await page.getByRole('button', { name: 'Save measurements' }).click();
-  await expect(page.getByText('Check the number: at most 70 cm.')).toBeVisible();
-  await page.getByLabel('Upper arm').fill('26.4');
-  await page.getByLabel('Waist').fill('70.6');
-  await page.getByRole('button', { name: 'Save measurements' }).click();
-  await expect(page.getByText('Saved 2 measurements for today.')).toBeVisible();
-  await expect(page.getByRole('heading', { name: "Today's tape check" })).toBeVisible();
+  await page.getByRole('button', { name: 'Add a tape check' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Add a tape check' });
+  await sheet.getByLabel('Upper arm').fill('263');
+  await sheet.getByRole('button', { name: 'Save measurements' }).click();
+  await expect(sheet.getByText('Check the number: at most 70 cm.')).toBeVisible();
+  await sheet.getByLabel('Upper arm').fill('26.4');
+  await sheet.getByLabel('Waist').fill('70.6');
+  await sheet.getByRole('button', { name: 'Save measurements' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Saved 2 measurements for today.' })).toBeVisible();
+  await expect(sheet).toBeHidden();
+  await expect(page.getByText('Checked today.')).toBeVisible();
+  await page.getByRole('button', { name: "Edit today's check" }).click();
+  await expect(page.getByRole('dialog', { name: "Today's tape check" }).getByLabel('Waist')).toHaveValue('70.6');
 });
 
 test('anyone can read the track and switch to it', async ({ page }) => {

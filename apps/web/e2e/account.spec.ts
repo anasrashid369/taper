@@ -61,6 +61,14 @@ test('a new lifter signs up, sets up a plan in three steps and logs a weigh-in',
   await weight.fill('59.3');
   await form.getByRole('button', { name: 'Log', exact: true }).first().click();
   await expect(form.getByText('Logged 59.3 kg for today.')).toBeVisible();
+
+  // Progress starts empty, with one honest next step each.
+  await page.goto('/progress');
+  await expect(page.getByText('One weigh-in so far')).toBeVisible();
+  await expect(page.getByText("Today's weight is in.")).toBeVisible();
+  await expect(page.getByText('No tape checks yet')).toBeVisible();
+  await page.getByRole('button', { name: 'Add a tape check' }).click();
+  await expect(page.getByRole('dialog', { name: 'Add a tape check' }).getByLabel('Waist')).toBeVisible();
 });
 
 test('someone losing fat gets a deficit, and can switch goal later', async ({ page }) => {
