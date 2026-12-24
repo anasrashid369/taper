@@ -29,7 +29,8 @@ export default function LookPage() {
       <div className="divide-y divide-rule border-y border-rule">
 
       <Section title="What builds the V-taper" open>
-        <div className="overflow-x-auto">
+        {/* Scrolls sideways on narrow phones, so it takes focus and arrow keys can scroll it. */}
+        <div className="overflow-x-auto rounded-lg focus-visible:outline-2 focus-visible:outline-teal" tabIndex={0} role="region" aria-label="What builds each part, as a table">
           <table className="w-full min-w-md text-sm">
             <thead>
               <tr className="text-left text-xs text-muted">

@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/field';
 import { Sheet } from '@/components/ui/sheet';
 import { useToast } from '@/components/ui/toast';
+import { reach } from '@/lib/reach';
 import type { ActionResult } from '@/server/actions/safe-action';
 import { saveMeasurement } from './actions';
 
@@ -29,7 +30,7 @@ export function TapeSheet({ today, primary = false }: { today: Measurement | nul
 export function MeasureForm({ today, onSaved }: { today: Measurement | null; onSaved?: () => void }) {
   const toast = useToast();
   const [state, action, pending] = useActionState(async (_: ActionResult | null, fd: FormData) => {
-    const r = await saveMeasurement(fd);
+    const r = await reach(saveMeasurement(fd));
     if (r.ok) {
       toast(r.message ?? 'Saved.', 'good');
       onSaved?.();

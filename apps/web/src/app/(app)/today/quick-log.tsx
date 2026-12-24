@@ -2,13 +2,14 @@
 import { useActionState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/field';
+import { reach } from '@/lib/reach';
 import type { ActionResult } from '@/server/actions/safe-action';
 
 type Action = (raw: unknown) => Promise<ActionResult>;
 
 /** One-field log form (weight, sleep): progressively enhanced, works before JavaScript loads. */
 export function QuickLog({ action, name, label, unit, step, placeholder, defaultValue, idPrefix = 'quick' }: { action: Action; name: string; label: string; unit: string; step: string; placeholder: string; defaultValue?: number | undefined; idPrefix?: string }) {
-  const [state, formAction, pending] = useActionState(async (_: ActionResult | null, fd: FormData) => action(fd), null);
+  const [state, formAction, pending] = useActionState(async (_: ActionResult | null, fd: FormData) => reach(action(fd)), null);
   const id = `${idPrefix}-${name}`;
   return (
     <form action={formAction} className="space-y-1.5">

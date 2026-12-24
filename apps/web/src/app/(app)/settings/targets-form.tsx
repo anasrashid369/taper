@@ -3,6 +3,7 @@ import { useActionState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/field';
 import { useToast } from '@/components/ui/toast';
+import { reach } from '@/lib/reach';
 import type { ActionResult } from '@/server/actions/safe-action';
 import { saveTargets } from './actions';
 
@@ -19,7 +20,7 @@ export function TargetsForm({ values }: { values: Record<(typeof FIELDS)[number]
   // A save changes the values, and the page remounts this form with them (its key), which would wipe
   // an inline message. So success is confirmed in a toast; errors stay inline, where nothing remounts.
   const [state, action, pending] = useActionState(async (_: ActionResult | null, fd: FormData) => {
-    const r = await saveTargets(fd);
+    const r = await reach(saveTargets(fd));
     if (r.ok) toast(r.message ?? 'Saved.', 'good');
     return r;
   }, null);
