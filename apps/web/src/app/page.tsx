@@ -8,7 +8,8 @@ import { DemoButton } from './login/demo-button';
 
 const REPO = 'https://github.com/anasrashid369/taper';
 
-const GOAL_PHOTOS: Record<Goal, Photo> = {
+/** The general goals. The skinny-to-muscular track has its own section below them. */
+const GOAL_PHOTOS: Record<Exclude<Goal, 'lean-bulk'>, Photo> = {
   muscle: PHOTOS.curl,
   'fat-loss': PHOTOS.kettlebell,
   strength: PHOTOS.press,
@@ -21,6 +22,7 @@ export default function Home() {
       <Hero />
       <main id="main">
         <Goals />
+        <LeanBulk />
         <Features />
         <Limits />
       </main>
@@ -73,7 +75,7 @@ function Goals() {
         Your goal sets your calories, protein and the weekly weight change Taper aims for. Change it any time.
       </SectionIntro>
       <ul className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        {(Object.keys(GOAL_PHOTOS) as Goal[]).map((g) => (
+        {(Object.keys(GOAL_PHOTOS) as Array<keyof typeof GOAL_PHOTOS>).map((g) => (
           <li key={g} className="overflow-hidden rounded-2xl border border-rule bg-surface shadow-card">
             <div className="relative aspect-4/3">
               <Image src={GOAL_PHOTOS[g].src} alt={GOAL_PHOTOS[g].alt} placeholder="blur" fill sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw" className="object-cover" />
@@ -85,6 +87,46 @@ function Goals() {
           </li>
         ))}
       </ul>
+    </section>
+  );
+}
+
+const TRACK_POINTS = [
+  ['Six meals on a schedule', 'A plan for the day with reminders for your phone, and a 560 kcal shake you log with one tap.'],
+  ['Calories that follow the scale', 'Checked every three weeks from your weigh-ins, with a step up for every 5 kg you gain.'],
+  ['A tape check each month', 'Waist against chest and arms tells muscle from fat long before the mirror does.'],
+  ['Three phases, then the cut', 'You move on when your lifts stall, not when the calendar says so. Neck work and an honest jawline guide included.'],
+] as const;
+
+function LeanBulk() {
+  return (
+    <section aria-labelledby="lean-bulk" className="mx-auto max-w-6xl px-5 pb-20 sm:px-8 sm:pb-28">
+      <div className="grid overflow-hidden rounded-3xl border border-rule bg-surface shadow-card lg:grid-cols-2">
+        <div className="relative aspect-3/2 lg:aspect-auto">
+          <Image src={PHOTOS.bench.src} alt={PHOTOS.bench.alt} placeholder="blur" fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" />
+        </div>
+        <div className="p-7 sm:p-10">
+          <p className="text-sm font-medium text-accent-ink">{GOAL_INFO['lean-bulk'].label}</p>
+          <h2 id="lean-bulk" className="mt-2 font-display text-3xl font-semibold tracking-tight">
+            Thin, and the scale will not move?
+          </h2>
+          <p className="mt-3 text-muted">
+            For most naturally skinny lifters the problem is food, not training. This track turns a three-year lean-bulk plan into one small step a
+            day.
+          </p>
+          <ul className="mt-6 space-y-4">
+            {TRACK_POINTS.map(([title, body]) => (
+              <li key={title} className="flex gap-3">
+                <span aria-hidden className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
+                <span>
+                  <span className="font-medium">{title}.</span> <span className="text-muted">{body}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-6 text-sm text-muted">The demo follows this track, two months in.</p>
+        </div>
+      </div>
     </section>
   );
 }
