@@ -1,7 +1,7 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { useTransition } from 'react';
-import type { Advice } from '@taper/core';
+import type { Advice, NavTarget } from '@taper/core';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/toast';
 import { actOnAdvice, dismissAdvice } from './actions';
@@ -12,7 +12,9 @@ const TONE: Record<Advice['severity'], { label: string; dot: string }> = {
   good: { label: 'Going well', dot: 'bg-good' },
 };
 
-const ROUTES = { food: '/food', train: '/train', coach: '/coach', posture: '/progress' } as const;
+const ROUTES: Record<NavTarget, string> = {
+  food: '/food', train: '/train', coach: '/coach', posture: '/progress', measure: '/progress', eat: '/plan/eat',
+};
 
 export function AdviceCard({ advice }: { advice: Advice }) {
   const router = useRouter();

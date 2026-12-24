@@ -1,10 +1,13 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import { addDays, averageWeight, currentProgram, EXERCISE_BY_ID, needsAttention, plannedDay, PROGRAMS, signedChange, sumMacros } from '@taper/core';
+import { addDays, averageWeight, currentProgram, EXERCISE_BY_ID, needsAttention, nextMeal, plannedDay, PROGRAMS, recipeMacros, signedChange, sumMacros } from '@taper/core';
+import Link from 'next/link';
 import { ButtonLink } from '@/components/ui/button';
 import { Card, Meter, Stat } from '@/components/ui/card';
 import { Disclosure } from '@/components/ui/disclosure';
+import { timeIn } from '@/server/clock';
 import { requireContext } from '@/server/session';
+import { ShakeButton } from '../plan/eat/shake-button';
 import { AdviceList } from './advice-list';
 import { logSleep, logWeight } from './actions';
 import { QuickLog } from './quick-log';
@@ -40,6 +43,7 @@ async function Today() {
 
   const sleptLast = sleep.find((s) => s.date === today)?.hours;
   const kcalLeft = profile.kcal - Math.round(eaten.kcal);
+  const meal = profile.goal === 'lean-bulk' ? nextMeal(timeIn(profile.timezone)) : null;
 
   return (
     <div className="mx-auto max-w-2xl space-y-10">
@@ -119,6 +123,20 @@ async function Today() {
               Protein {Math.round(eaten.protein)} of {profile.protein} g
             </p>
           </div>
+          {meal && (
+            <div className="border-t border-rule pt-5">
+              <p className="text-sm text-muted">
+                Next meal, {meal.time} · about {Math.round(recipeMacros(meal.items).kcal)} kcal
+              </p>
+              <p className="mt-0.5 font-medium">{meal.title}</p>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <ShakeButton variant="secondary" label="Log a shake (560 kcal)" />
+                <Link href="/plan/eat" className="text-sm font-medium text-accent-ink underline underline-offset-4">
+                  See the whole day
+                </Link>
+              </div>
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-4 border-t border-rule pt-5">
             <Stat label="Weight, 7-day average" value={avg ? avg.toFixed(1) : '–'} unit="kg" hint={avg && avgBefore ? `${signedChange(avg - avgBefore)} kg vs last week` : 'Weigh in daily for a trend'} />
             <Stat label="Sleep last night" value={sleptLast ?? '–'} unit="h" />
