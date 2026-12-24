@@ -1,9 +1,20 @@
 import type { Metadata, Viewport } from 'next';
-import { Archivo, Instrument_Sans } from 'next/font/google';
+import { Instrument_Sans } from 'next/font/google';
+import localFont from 'next/font/local';
 import './globals.css';
 
-/** Headlines and big numbers. Variable width, so `display` can widen it slightly. */
-const headline = Archivo({ variable: '--font-headline', subsets: ['latin'], axes: ['wdth'], display: 'swap' });
+/**
+ * Headlines and big numbers: Archivo (SIL Open Font License), trimmed to what the app uses. Only
+ * weights 600-800 and widths 100-112%, Latin characters, every OpenType feature kept (tabular
+ * figures among them). 39 KB instead of 90 KB. Made from the Google Fonts file with fontTools.
+ */
+const headline = localFont({
+  src: '../assets/fonts/archivo-latin-600-800.woff2',
+  variable: '--font-headline',
+  weight: '600 800',
+  display: 'swap',
+  declarations: [{ prop: 'font-stretch', value: '100% 112%' }],
+});
 /** Body text. */
 const body = Instrument_Sans({ variable: '--font-body', subsets: ['latin'], display: 'swap' });
 
