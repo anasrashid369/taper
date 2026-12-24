@@ -24,19 +24,22 @@ export class PlanService {
   async context(userId: string, today: DayKey, profile?: Profile): Promise<PlanContext> {
     const p = profile ?? (await this.repos.profiles.get(userId));
     const from = addDays(today, -LOOKBACK_DAYS);
-    const [sessions, weights, foodDays, sleep, formSets, posture] = await Promise.all([
+    const [sessions, weights, foodDays, sleep, formSets, posture, measurements] = await Promise.all([
       this.repos.workouts.sessions(userId, from),
       this.repos.body.weights(userId, from),
       this.repos.food.dailyTotals(userId, addDays(today, -14), today),
       this.repos.body.sleep(userId, addDays(today, -14)),
       this.repos.coach.formSets(userId, addDays(today, -60)),
       this.repos.coach.posture(userId),
+      this.repos.body.measurements(userId),
     ]);
     const program = currentProgram(PROGRAMS, p.startDate, today, p.programOverride);
     return {
       today,
       goal: p.goal,
       startDate: p.startDate,
+      startWeightKg: p.startWeightKg,
+      measurements,
       phase: program.id,
       plannedSessionsPerWeek: sessionsPerWeek(program),
       targets: { kcal: p.kcal, protein: p.protein, fat: p.fat, carbs: p.carbs, kcalStep: p.kcalStep },
@@ -65,12 +68,17 @@ export class PlanService {
     if (!advice?.action) throw new AdviceNotFoundError(adviceId);
 
     const { state, log } = applyPlanAction(
-      { targets: { kcal: profile.kcal, protein: profile.protein, fat: profile.fat, carbs: profile.carbs, kcalStep: profile.kcalStep }, deload: profile.deload, snoozed: profile.snoozed },
+      {
+        targets: { kcal: profile.kcal, protein: profile.protein, fat: profile.fat, carbs: profile.carbs, kcalStep: profile.kcalStep },
+        deload: profile.deload, snoozed: profile.snoozed, programOverride: profile.programOverride,
+      },
       advice.action.action,
       adviceId,
       today,
     );
-    await this.repos.profiles.update(userId, { kcal: state.targets.kcal, carbs: state.targets.carbs, deload: state.deload, snoozed: state.snoozed });
+    await this.repos.profiles.update(userId, {
+      kcal: state.targets.kcal, carbs: state.targets.carbs, deload: state.deload, snoozed: state.snoozed, programOverride: state.programOverride ?? null,
+    });
     if (log) await this.repos.coach.log(userId, today, log);
     return { log, advice };
   }

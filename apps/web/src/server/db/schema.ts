@@ -1,6 +1,6 @@
 import { relations } from 'drizzle-orm';
 import { boolean, date, doublePrecision, index, integer, jsonb, pgTable, primaryKey, real, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
-import type { Goal, PlanThresholds, Sex } from '@taper/core';
+import type { Goal, MeasurementSite, PlanThresholds, Sex } from '@taper/core';
 
 /* ---------- auth (shape required by Better Auth) ---------- */
 
@@ -64,6 +64,8 @@ export const profile = pgTable('profile', {
   sex: text('sex').$type<Sex>(),
   birthYear: smallint('birth_year'),
   heightCm: real('height_cm'),
+  /** Lighter meals: fat at 20% of calories and at most about 20 g a meal. */
+  lowFatMeals: boolean('low_fat_meals').notNull().default(false),
   startWeightKg: real('start_weight_kg'),
   goalWeightKg: real('goal_weight_kg'),
   startDate: date('start_date', { mode: 'string' }),
@@ -88,6 +90,13 @@ export const weightLog = pgTable('weight_log', {
   userId: owner(),
   date: day(),
   kg: real('kg').notNull(),
+}, (t) => [primaryKey({ columns: [t.userId, t.date] })]);
+
+/** Monthly tape check, one per day. Sites the user skipped are simply absent. */
+export const measurement = pgTable('measurement', {
+  userId: owner(),
+  date: day(),
+  cm: jsonb('cm').$type<Partial<Record<MeasurementSite, number>>>().notNull(),
 }, (t) => [primaryKey({ columns: [t.userId, t.date] })]);
 
 export const dailyLog = pgTable('daily_log', {

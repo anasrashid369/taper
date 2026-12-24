@@ -28,14 +28,14 @@ const START_KG: Record<string, number> = {
 /**
  * Fills a new demo account with eight weeks of plausible history, chosen so the plan review has
  * something to say: a flat scale on target intake, a stalled bench, one lift ready to progress,
- * short sleep, a recurring squat fault and improving posture.
+ * short sleep, a recurring squat fault, improving posture and a tape check that says the gain is muscle.
  */
 export async function seedDemo(repos: Repositories, userId: string, today: DayKey): Promise<boolean> {
   // Two requests can arrive at once for a brand-new demo user (page + prefetch). Only one seeds.
   if (!(await repos.profiles.claimOnboarding(userId))) return false;
   const rand = rng(42);
   const start = addDays(mondayOf(today), -56);
-  await repos.profiles.update(userId, { goal: 'muscle', sex: 'male', birthYear: Number(today.slice(0, 4)) - 24, startDate: start, heightCm: 184, startWeightKg: 59, goalWeightKg: 68, onboarded: true });
+  await repos.profiles.update(userId, { goal: 'lean-bulk', sex: 'male', birthYear: Number(today.slice(0, 4)) - 24, startDate: start, heightCm: 184, startWeightKg: 59, goalWeightKg: 68, onboarded: true });
 
   // Weight: +0.22 kg/week for five weeks, then flat (the "raise calories" story).
   for (let d = 0; addDays(start, d) <= today; d++) {
@@ -104,6 +104,10 @@ export async function seedDemo(repos: Repositories, userId: string, today: DayKe
       forwardHeadDeg: view === 'side' ? v : null, shoulderHipRatio: view === 'front' ? v : null,
     });
   }
+  // Tape: a check on day one and one last week. Chest and arms lead the waist.
+  await repos.body.logMeasurement(userId, { date: addDays(start, 1), cm: { waist: 70, chest: 84, arm: 25.5, shoulders: 104, neck: 34 } });
+  await repos.body.logMeasurement(userId, { date: addDays(today, -6), cm: { waist: 70.4, chest: 85.5, arm: 26.3, shoulders: 106, neck: 34.6 } });
+
   await repos.coach.log(userId, addDays(start, 21), 'Raised the calorie target to 2800 kcal.');
   return true;
 }

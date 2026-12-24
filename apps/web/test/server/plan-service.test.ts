@@ -38,6 +38,32 @@ describe('PlanService', () => {
     await expect(plan.act(env.userId, 'kcal-up', TODAY)).rejects.toBeInstanceOf(AdviceNotFoundError);
   });
 
+  it('applies the 5 kg step once and never offers it again', async () => {
+    await env.repos.profiles.update(env.userId, { goal: 'lean-bulk', startWeightKg: 59 });
+    for (let i = 0; i < 7; i++) await env.repos.body.logWeight(env.userId, addDays(TODAY, -i), 64.3);
+    await plan.act(env.userId, 'bulk-5kg', TODAY);
+    expect(await env.repos.profiles.get(env.userId)).toMatchObject({ kcal: 2950, snoozed: { 'bulk-5kg': '9999-12-31' } });
+    expect((await plan.review(env.userId, TODAY)).map((a) => a.id)).not.toContain('bulk-5kg');
+  });
+
+  it('moves to Phase 2 and remembers it', async () => {
+    await env.repos.profiles.update(env.userId, { goal: 'lean-bulk', startDate: '2026-12-01' });
+    for (const [id, kg] of [['bench', 57.5], ['squat', 80]] as const) {
+      for (let i = 0; i < 6; i++) {
+        const wk = await env.repos.workouts.start(env.userId, { date: addDays(TODAY, -40 + i * 7), title: 'S', programId: 1, dayId: null });
+        await env.repos.workouts.saveSets(env.userId, wk.id, [0, 1].map((s) => ({ exerciseId: id, position: 0, setIndex: s, weightKg: kg, reps: 5, done: true })));
+        await env.repos.workouts.finish(env.userId, wk.id);
+      }
+    }
+    for (let i = 1; i <= 7; i++) {
+      await env.repos.food.add(env.userId, { date: addDays(TODAY, -i), slot: 'lunch', name: 'Day', foodId: null, amount: 1, unit: 'day', kcal: 2800, protein: 140, fat: 70, carbs: 400, source: 'custom' });
+    }
+    const { log } = await plan.act(env.userId, 'phase-up', TODAY);
+    expect(log).toBe('Moved to Phase 2.');
+    expect((await env.repos.profiles.get(env.userId)).programOverride).toBe(2);
+    expect((await plan.context(env.userId, TODAY)).phase).toBe(2);
+  });
+
   it('refuses actions the rules are not offering', async () => {
     await expect(plan.act(env.userId, 'deload', TODAY)).rejects.toBeInstanceOf(AdviceNotFoundError);
   });

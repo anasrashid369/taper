@@ -18,7 +18,13 @@ describe('seedDemo', () => {
   });
 
   it('shows off the main plan rules', () => {
-    expect(ids).toEqual(expect.arrayContaining(['kcal-up', 'deload', 'add-weight', 'sleep', 'form', 'posture-up', 'taper-up', 'missed1']));
+    expect(ids).toEqual(expect.arrayContaining(['kcal-up', 'deload', 'add-weight', 'sleep', 'form', 'posture-up', 'taper-up', 'missed1', 'tape-ok']));
+  });
+
+  it('follows the skinny-to-muscular track with no tape reminder due', async () => {
+    expect((await env.repos.profiles.get(env.userId)).goal).toBe('lean-bulk');
+    expect(ids).not.toContain('measure-due');
+    expect(await env.repos.body.measurements(env.userId)).toHaveLength(2);
   });
 
   it('marks the account as onboarded with a start date eight weeks ago', async () => {

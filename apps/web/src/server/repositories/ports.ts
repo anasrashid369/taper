@@ -1,5 +1,5 @@
 /** Storage contracts. Services depend on these, never on Drizzle, so storage can be swapped or faked. */
-import type { DayKey, FoodDay, Goal, Sex, FormSetSummary, PlanThresholds, PostureCheck, Session, SleepLog, WeightLog } from '@taper/core';
+import type { DayKey, FoodDay, Goal, Measurement, Sex, FormSetSummary, PlanThresholds, PostureCheck, Session, SleepLog, WeightLog } from '@taper/core';
 
 export interface Profile {
   userId: string;
@@ -7,6 +7,7 @@ export interface Profile {
   sex: Sex | null;
   birthYear: number | null;
   heightCm: number | null;
+  lowFatMeals: boolean;
   startWeightKg: number | null;
   goalWeightKg: number | null;
   startDate: DayKey | null;
@@ -38,6 +39,10 @@ export interface BodyRepository {
   deleteWeight(userId: string, date: DayKey): Promise<void>;
   sleep(userId: string, from: DayKey): Promise<SleepLog[]>;
   logSleep(userId: string, date: DayKey, hours: number): Promise<void>;
+  /** Tape checks, oldest first. */
+  measurements(userId: string): Promise<Measurement[]>;
+  /** Saves a check; a second one on the same day replaces the first. */
+  logMeasurement(userId: string, m: Measurement): Promise<void>;
 }
 
 export interface NewFoodEntry {

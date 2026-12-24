@@ -15,7 +15,8 @@ describe('moveUserData', () => {
     expect(await env.repos.workouts.sessions(real)).toEqual(before);
     expect((await env.repos.body.weights(real)).length).toBeGreaterThan(50);
     expect(await env.repos.coach.posture(real)).toHaveLength(6);
-    expect(await env.repos.profiles.get(real)).toMatchObject({ onboarded: true, goal: 'muscle', sex: 'male', startDate: '2027-01-18', heightCm: 184 });
+    expect(await env.repos.body.measurements(real)).toHaveLength(2);
+    expect(await env.repos.profiles.get(real)).toMatchObject({ onboarded: true, goal: 'lean-bulk', sex: 'male', startDate: '2027-01-18', heightCm: 184 });
     expect(await env.repos.workouts.sessions('demo')).toEqual([]);
   }, 60_000); // seeds eight weeks of data into a fresh database: slow when the machine is busy
 });

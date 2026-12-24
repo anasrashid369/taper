@@ -30,6 +30,23 @@ describe('body logs', () => {
   });
 });
 
+describe('measurements', () => {
+  it('keeps one tape check per day, oldest first, and isolates users', async () => {
+    await env.repos.body.logMeasurement(env.userId, { date: '2027-02-01', cm: { waist: 72, chest: 88 } });
+    await env.repos.body.logMeasurement(env.userId, { date: '2027-01-04', cm: { waist: 71.5 } });
+    await env.repos.body.logMeasurement(env.userId, { date: '2027-02-01', cm: { waist: 72.4, arm: 27 } });
+    expect(await env.repos.body.measurements(env.userId)).toEqual([
+      { date: '2027-01-04', cm: { waist: 71.5 } },
+      { date: '2027-02-01', cm: { waist: 72.4, arm: 27 } },
+    ]);
+    expect(await env.repos.body.measurements('other')).toEqual([]);
+  });
+  it('stores the low-fat meals preference', async () => {
+    expect((await env.repos.profiles.get(env.userId)).lowFatMeals).toBe(false);
+    expect((await env.repos.profiles.update(env.userId, { lowFatMeals: true })).lowFatMeals).toBe(true);
+  });
+});
+
 describe('food', () => {
   it('totals each day and isolates users', async () => {
     const base = { slot: 'lunch', foodId: 'rice', unit: 'g', source: 'library' as const, name: 'Rice' };

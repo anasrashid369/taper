@@ -9,6 +9,16 @@ export function todayIn(timeZone: string, now: Date = new Date()): DayKey {
   }
 }
 
+/** Wall-clock "HH:MM" in a time zone. */
+export function timeIn(timeZone: string, now: Date = new Date()): string {
+  const opts = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } as const;
+  try {
+    return new Intl.DateTimeFormat('en-GB', { ...opts, timeZone }).format(now);
+  } catch {
+    return new Intl.DateTimeFormat('en-GB', { ...opts, timeZone: 'UTC' }).format(now);
+  }
+}
+
 export function isTimeZone(tz: string): boolean {
   try {
     new Intl.DateTimeFormat('en', { timeZone: tz });
