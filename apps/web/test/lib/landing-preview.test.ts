@@ -35,6 +35,23 @@ describe('landing preview', () => {
     expect(previewAt(goal, p.max).deltaKcal).toBeLessThan(0);
   });
 
+  it('marks one unbroken on-plan zone, which holds the target range', () => {
+    for (const p of preview) {
+      const inZone = p.points.filter((x) => x.rate >= p.onPlan[0] && x.rate <= p.onPlan[1]);
+      expect(inZone.every((x) => x.severity === 'good'), p.goal).toBe(true);
+      expect(p.points.filter((x) => x.severity === 'good')).toHaveLength(inZone.length);
+      expect(p.onPlan[0], p.goal).toBeLessThanOrEqual(p.target[0] + 1e-9);
+      expect(p.onPlan[1], p.goal).toBeGreaterThanOrEqual(p.target[1] - 0.05);
+    }
+  });
+
+  it('never shows a signed zero or a move from a weight to itself', () => {
+    for (const p of preview)
+      for (const x of p.points) {
+        expect(`${x.title} ${x.body}`).not.toMatch(/[+−-]0\.00 kg|from (\d+(?:\.\d+)?) to \1 kg/);
+      }
+  });
+
   it('opens on a rate the rules act on, so the first thing a visitor sees is real advice', () => {
     for (const p of preview) expect(p.points.find((x) => x.rate === p.start)!.deltaKcal, p.goal).not.toBe(0);
   });

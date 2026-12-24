@@ -134,6 +134,55 @@
   cursor: pointer;
 }
 
+/*
+ * A range input with its track hidden, laid over a custom track (the landing slider). The input
+ * keeps native touch, keyboard and screen reader support; only the thumb is drawn here, 30px wide
+ * to match the track's 15px inset. Its ring takes --thumb, the colour of the current verdict.
+ */
+@utility slider {
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+  margin: 0;
+  touch-action: pan-y;
+  &::-webkit-slider-runnable-track {
+    height: 100%;
+    background: transparent;
+  }
+  &::-moz-range-track {
+    background: transparent;
+  }
+  &::-webkit-slider-thumb {
+    appearance: none;
+    width: 30px;
+    height: 30px;
+    margin-top: calc((3rem - 30px) / 2);
+    border-radius: 9999px;
+    background: var(--ink);
+    border: 6px solid var(--thumb, var(--teal));
+    box-shadow: 0 0 0 3px var(--surface), 0 6px 16px rgb(0 0 0 / 0.55);
+    transition: border-color 300ms;
+  }
+  &::-moz-range-thumb {
+    box-sizing: border-box;
+    width: 30px;
+    height: 30px;
+    border-radius: 9999px;
+    background: var(--ink);
+    border: 6px solid var(--thumb, var(--teal));
+    box-shadow: 0 0 0 3px var(--surface), 0 6px 16px rgb(0 0 0 / 0.55);
+  }
+  &:focus-visible {
+    outline: none;
+  }
+  &:focus-visible::-webkit-slider-thumb {
+    box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--ink);
+  }
+  &:focus-visible::-moz-range-thumb {
+    box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--ink);
+  }
+}
+
 @utility tabular {
   font-variant-numeric: tabular-nums;
 }

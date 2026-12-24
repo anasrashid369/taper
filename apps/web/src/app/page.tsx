@@ -58,7 +58,7 @@ function Hero() {
   return (
     <section
       aria-labelledby="hero"
-      className="mx-auto grid max-w-6xl gap-12 px-5 pt-8 pb-20 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,580px)] lg:items-center lg:gap-16 lg:pt-14 lg:pb-28"
+      className="mx-auto grid max-w-6xl gap-14 overflow-x-clip px-5 pt-8 pb-24 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,600px)] lg:items-center lg:gap-16 lg:overflow-x-visible lg:pt-14 lg:pb-32"
     >
       <div>
         <h1 id="hero" className="display text-[2.75rem] sm:text-6xl lg:text-[4.4rem]">
@@ -85,10 +85,17 @@ function Hero() {
           </Suspense>
         </div>
       </div>
-      {/* Suspense boundaries let React hydrate each interactive part in its own short task. */}
-      <Suspense>
-        <CoachPreview goals={preview} />
-      </Suspense>
+      <div className="relative isolate">
+        {/* One large slab in the signature gradient, leaning the way the logo's V does. Decoration only. */}
+        <div
+          aria-hidden
+          className="absolute -inset-x-10 -top-8 -bottom-10 -z-10 bg-signature [clip-path:polygon(16%_0,100%_0,84%_100%,0_100%)] sm:-inset-x-16 lg:-top-12 lg:-right-24 lg:-bottom-14 lg:-left-20"
+        />
+        {/* Suspense boundaries let React hydrate each interactive part in its own short task. */}
+        <Suspense>
+          <CoachPreview goals={preview} />
+        </Suspense>
+      </div>
     </section>
   );
 }
@@ -141,15 +148,18 @@ function Goals() {
           const kcal = info.kcalOffset === 0 ? 'Maintenance' : `${info.kcalOffset > 0 ? '+' : '−'}${Math.abs(info.kcalOffset)} kcal`;
           return (
             <li key={g} className={last ? 'col-span-2 lg:col-span-1' : ''}>
-              <div className={`relative overflow-hidden rounded-xl bg-raised ${last ? 'aspect-[16/9] lg:aspect-[4/5]' : 'aspect-[4/5]'}`}>
+              <div className={`relative isolate overflow-hidden rounded-xl bg-raised ${last ? 'aspect-[16/9] lg:aspect-[4/5]' : 'aspect-[4/5]'}`}>
                 <Image
                   src={GOAL_PHOTOS[g].src}
                   alt={GOAL_PHOTOS[g].alt}
                   placeholder="blur"
                   fill
                   sizes="(min-width: 1024px) 20vw, 50vw"
-                  className="object-cover"
+                  className="object-cover grayscale contrast-[1.15]"
                 />
+                {/* One grade for every photo: the black-and-white image takes navy shadows and teal highlights. */}
+                <div aria-hidden className="absolute inset-0 bg-[linear-gradient(170deg,#2f8f9a_0%,#173a5c_55%,#0b1a2c_100%)] mix-blend-color" />
+                <div aria-hidden className="absolute inset-0 bg-[linear-gradient(170deg,transparent_40%,rgb(8_17_28/0.55))]" />
               </div>
               <h3 className="mt-3 font-display text-lg font-bold tracking-tight">{info.label}</h3>
               <p className="mt-0.5 text-sm text-muted tabular">
@@ -213,17 +223,19 @@ function Limits() {
 
 function FinalCall() {
   return (
-    <section aria-labelledby="final" className="edge-taper bg-surface">
-      <div className="mx-auto max-w-6xl px-5 pb-24 sm:px-8">
-        <h2 id="final" className="display max-w-2xl text-4xl sm:text-5xl">
-          See it with eight weeks of data.
-        </h2>
-        <p className="mt-4 max-w-xl text-lg text-muted">
-          The demo is a full account with weigh-ins, meals and a plan review. Nothing to fill in.
-        </p>
-        <div className="mt-8">
+    <section aria-labelledby="final" className="edge-taper bg-signature text-on-ink">
+      <div className="mx-auto grid max-w-6xl gap-10 px-5 pb-24 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] lg:items-end lg:gap-16">
+        <div>
+          {/* Ink on the gradient: 4.9:1 at the blue end. White would be 3.9:1. */}
+          <h2 id="final" className="display max-w-2xl text-4xl sm:text-6xl">
+            See it with eight weeks of data.
+          </h2>
+          <p className="mt-5 max-w-xl text-lg font-medium">The demo is a full account with weigh-ins, meals and a plan review. Nothing to fill in.</p>
+        </div>
+        {/* The button, its progress and any error keep the page's own dark colours. */}
+        <div className="rounded-[20px] bg-paper p-6 text-ink shadow-card sm:p-7">
           <Suspense>
-            <DemoButton size="lg" />
+            <DemoButton size="lg" note={<p className="mt-4 text-sm text-muted">No sign-up needed.</p>} />
           </Suspense>
         </div>
       </div>

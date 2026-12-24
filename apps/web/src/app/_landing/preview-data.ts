@@ -14,6 +14,7 @@ import {
   type PlanContext,
   type Severity,
 } from '@taper/core';
+import { displayText } from '@/lib/advice-text';
 import { EXAMPLE_DAYS, EXAMPLES, exampleWeights, ratesFor } from './example';
 
 /*
@@ -50,6 +51,13 @@ export interface PreviewGoal {
   min: number;
   max: number;
   start: number;
+  /** The rate range the plan aims for, kg a week, as the rules' text quotes it. */
+  target: readonly [number, number];
+  /**
+   * The slider positions where the rules say "change nothing". The rules allow a margin around
+   * the target before they ask for a change, so this is wider than `target`.
+   */
+  onPlan: readonly [number, number];
   points: PreviewPoint[];
 }
 
@@ -96,8 +104,9 @@ export function previewAt(goal: Goal, rate: number): PreviewPoint {
   return {
     rate,
     severity: advice.severity,
-    title: advice.title,
-    body: advice.body,
+    // Display wording only: "+0.00 kg a week" and "from 75 to 75 kg" read badly. The rules' text is unchanged.
+    title: displayText(advice.title),
+    body: displayText(advice.body),
     deltaKcal: action?.type === 'adjustCalories' ? action.deltaKcal : 0,
     band: GOAL_INFO[goal].rateBand(monthsBetween(start, TODAY), now),
   };
@@ -106,6 +115,12 @@ export function previewAt(goal: Goal, rate: number): PreviewPoint {
 export function buildPreview(): PreviewGoal[] {
   return GOALS.map((goal) => {
     const e = EXAMPLES[goal];
+    const points = ratesFor(e).map((r) => previewAt(goal, r));
+    const good = points.filter((p) => p.severity === 'good');
+    if (good.length === 0) throw new Error(`No slider position is on plan for ${goal}`);
+    const onPlan = [good[0]!.rate, good.at(-1)!.rate] as const;
+    // Fat loss aims for a share of body weight, so its target moves a little with the weight: take the middle of the on-plan zone.
+    const middle = good[Math.floor(good.length / 2)]!;
     return {
       goal,
       label: GOAL_INFO[goal].label,
@@ -115,7 +130,9 @@ export function buildPreview(): PreviewGoal[] {
       min: e.min,
       max: e.max,
       start: e.start,
-      points: ratesFor(e).map((r) => previewAt(goal, r)),
+      target: middle.band,
+      onPlan,
+      points,
     };
   });
 }

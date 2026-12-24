@@ -21,17 +21,37 @@ test.describe('a first-time visitor', () => {
     await page.goto('/');
     const preview = page.getByRole('region', { name: 'Try the coach' });
     await expect(preview.getByText('Example data')).toBeVisible();
-    // Opens on a flat scale for building muscle: the rules raise the target.
-    await expect(preview.getByText(/Weight is flat/)).toBeVisible();
-    await expect(preview.getByText(/kcal \(\+150\)/)).toBeVisible();
+    // Opens on a flat scale for building muscle: the rules raise the target. No signed zero, no "75 to 75 kg".
+    await expect(preview.getByText('Weight is flat: no change in weight')).toBeVisible();
+    await expect(preview.getByText(/stayed at 75 kg/)).toBeVisible();
+    await expect(preview.getByText(/[+−-]0\.00/)).toHaveCount(0);
+    await expect(preview.getByText('+150 kcal', { exact: true })).toBeVisible();
     // Inside the healthy range: change nothing.
     await preview.getByLabel('Weekly weight change').fill('0.2');
     await expect(preview.getByText(/Scale is on plan/)).toBeVisible();
-    await expect(preview.getByText('kcal · no change')).toBeVisible();
+    await expect(preview.getByText('No change', { exact: true })).toBeVisible();
     // Each goal has its own range: losing fat starts on a stall and offers a cut.
     await preview.getByText('Lose fat', { exact: true }).click();
     await expect(preview.getByText(/Weight loss has stalled/)).toBeVisible();
-    await expect(preview.getByText(/kcal \(−150\)/)).toBeVisible();
+    await expect(preview.getByText('−150 kcal', { exact: true })).toBeVisible();
+  });
+
+  test('the slider works from the keyboard and keeps the new target in view', async ({ page }) => {
+    await page.goto('/');
+    const preview = page.getByRole('region', { name: 'Try the coach' });
+    const slider = preview.getByLabel('Weekly weight change');
+    await slider.focus();
+    await page.keyboard.press('End');
+    await expect(slider).toHaveAttribute('aria-valuetext', /^\+0\.60 kg a week\. Daily target 2,850 kcal, −150 kcal\.$/);
+    await expect(preview.getByText(/Gaining fast/)).toBeVisible();
+    for (let i = 0; i < 9; i++) await page.keyboard.press('ArrowLeft');
+    await expect(preview.getByText(/Scale is on plan/)).toBeVisible();
+    await expect(slider).toHaveAttribute('aria-valuetext', /Daily target 3,000 kcal, no change/);
+
+    // With the slider on screen, the target above it is on screen too.
+    await slider.scrollIntoViewIfNeeded();
+    await expect(preview.getByText('Daily target')).toBeInViewport();
+    await expect(preview.locator('output')).toBeInViewport();
   });
 
   test('can retry the demo when starting it fails', async ({ page }) => {
