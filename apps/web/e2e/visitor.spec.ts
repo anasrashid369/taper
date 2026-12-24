@@ -1,4 +1,14 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+/**
+ * Opens the landing page and points at the demo button, which starts loading the sign-in code, then
+ * waits for it. The tests below are about what the server answers, not how fast this machine serves files.
+ */
+async function openWarm(page: Page) {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Try the demo' }).first().hover();
+  await page.waitForLoadState('networkidle');
+}
 
 test.describe('a first-time visitor', () => {
   test('sees what the app does and how to try it, with nothing unbuilt claimed as built', async ({ page }) => {
@@ -55,15 +65,71 @@ test.describe('a first-time visitor', () => {
   });
 
   test('can retry the demo when starting it fails', async ({ page }) => {
-    await page.goto('/');
+    test.setTimeout(90_000);
+    await openWarm(page);
     let fail = true;
     await page.route('**/api/auth/sign-in/anonymous', (route) => (fail ? route.abort() : route.continue()));
     await page.getByRole('button', { name: 'Try the demo' }).first().click();
-    const alert = page.getByRole('alert').filter({ hasText: 'Could not' });
-    await expect(alert).toContainText('Could not create the demo account');
+    const alert = page.getByRole('alert').filter({ hasText: 'Try again' });
+    await expect(alert).toContainText('Could not reach Taper. Check your connection, then try again.');
     fail = false;
     await alert.getByRole('button', { name: 'Try again' }).click();
-    await expect(page).toHaveURL(/\/today/, { timeout: 30_000 });
+    await expect(page).toHaveURL(/\/today/, { timeout: 60_000 });
+  });
+
+  test('sees a plain error, not the server reply, when the demo account cannot be made', async ({ page }) => {
+    test.setTimeout(90_000);
+    await openWarm(page);
+    let broken = true;
+    // An empty 500: the kind of reply that cannot be read as JSON.
+    await page.route('**/api/auth/sign-in/anonymous', (route) => (broken ? route.fulfill({ status: 500, body: '' }) : route.continue()));
+    await page.getByRole('button', { name: 'Try the demo' }).first().click();
+    const alert = page.getByRole('alert').filter({ hasText: 'Try again' });
+    await expect(alert).toContainText('Could not create the demo account. Something went wrong on our side');
+    await expect(alert).not.toContainText(/JSON|Unexpected|500|undefined/);
+    broken = false;
+    await alert.getByRole('button', { name: 'Try again' }).click();
+    await expect(page).toHaveURL(/\/today/, { timeout: 60_000 });
+  });
+
+  test('is never left waiting when the sample data does not answer', async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.clock.install();
+    await openWarm(page);
+    // The demo's server action is a POST with a Next-Action header; hold it so it never answers.
+    const held: (() => void)[] = [];
+    const hold = (route: import('@playwright/test').Route) =>
+      route.request().method() === 'POST' && route.request().headers()['next-action'] ? new Promise<void>((done) => held.push(done)) : route.fallback();
+    await page.route('**/*', hold);
+    await page.getByRole('button', { name: 'Try the demo' }).first().click();
+    await expect(page.getByText('Filling in eight weeks of sample data')).toBeVisible();
+    await page.clock.fastForward(46_000);
+    const alert = page.getByRole('alert').filter({ hasText: 'Try again' });
+    await expect(alert).toContainText('The sample data is taking too long. Your demo account is ready');
+    await expect(page.getByRole('button', { name: 'Starting…' })).toHaveCount(0);
+    await page.unroute('**/*', hold);
+    await alert.getByRole('button', { name: 'Try again' }).click();
+    await expect(page).toHaveURL(/\/today/, { timeout: 60_000 });
+    held.forEach((done) => done());
+  });
+
+  test('is never left waiting when Today does not open', async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.clock.install();
+    await openWarm(page);
+    const held: (() => void)[] = [];
+    const hold = () => new Promise<void>((done) => held.push(done));
+    await page.route('**/today**', hold);
+    await page.getByRole('button', { name: 'Try the demo' }).first().click();
+    await expect(page.getByText('Opening your Today page')).toBeVisible({ timeout: 60_000 });
+    await page.clock.fastForward(26_000);
+    const alert = page.getByRole('alert').filter({ hasText: 'Try again' });
+    await expect(alert).toContainText('Your demo is ready, but the Today page did not open.');
+    await page.unroute('**/today**', hold);
+    await alert.getByRole('button', { name: 'Try again' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 30_000 });
+    await expect(page).toHaveURL(/\/today/);
+    held.forEach((done) => done());
   });
 
   test('is sent to sign in when opening a private page, then back after', async ({ page }) => {
