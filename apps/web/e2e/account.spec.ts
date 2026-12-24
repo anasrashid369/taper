@@ -47,16 +47,20 @@ test('a new lifter signs up, sets up a plan in three steps and logs a weigh-in',
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Hi Asad.');
   await expect(page.getByText(/^Next meal, \d\d:\d\d/)).toBeVisible();
 
-  // Onboarding already logged today's weight, so the log form starts folded away.
-  await page.getByText('Log weight and sleep').click();
-  const weight = page.getByLabel('Morning weight');
+  // On a phone the log form is in a sheet behind the Log button; on wider screens it is on the page.
+  const sheetButton = page.locator('button[aria-haspopup="dialog"]', { hasText: 'Log' });
+  const phone = await sheetButton.isVisible();
+  if (phone) await sheetButton.click();
+  const form = phone ? page.getByRole('dialog', { name: 'Log for today' }) : page.getByRole('region', { name: 'Log for today' });
+  const weight = form.getByLabel('Morning weight');
+  await expect(weight).toHaveValue('59'); // onboarding logged today's weight
   await weight.fill('590');
-  await page.getByRole('button', { name: 'Log', exact: true }).first().click();
-  await expect(page.getByText('That looks too high. Enter kg.')).toBeVisible();
+  await form.getByRole('button', { name: 'Log', exact: true }).first().click();
+  await expect(form.getByText('That looks too high. Enter kg.')).toBeVisible();
 
   await weight.fill('59.3');
-  await page.getByRole('button', { name: 'Log', exact: true }).first().click();
-  await expect(page.getByText('Logged 59.3 kg for today.')).toBeVisible();
+  await form.getByRole('button', { name: 'Log', exact: true }).first().click();
+  await expect(form.getByText('Logged 59.3 kg for today.')).toBeVisible();
 });
 
 test('someone losing fat gets a deficit, and can switch goal later', async ({ page }) => {

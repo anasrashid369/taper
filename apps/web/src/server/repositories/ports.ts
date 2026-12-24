@@ -29,6 +29,11 @@ export type ProfilePatch = Partial<Omit<Profile, 'userId'>>;
 export interface ProfileRepository {
   get(userId: string): Promise<Profile>;
   update(userId: string, patch: ProfilePatch): Promise<Profile>;
+  /**
+   * Inside a transaction, holds the profile row until it commits, so two plan changes made at
+   * the same moment run one after the other instead of both reading the old state.
+   */
+  lock(userId: string): Promise<void>;
   /** Atomically marks the profile onboarded. True only for the one caller that flipped it. */
   claimOnboarding(userId: string): Promise<boolean>;
 }
@@ -145,7 +150,9 @@ export interface CoachRepository {
   recentFormSets(userId: string, limit: number): Promise<Array<Omit<StoredFormSet, 'track'>>>;
   addPosture(userId: string, p: NewPostureCheck): Promise<string>;
   posture(userId: string): Promise<Array<PostureCheck & { id: string; metrics: Record<string, number> }>>;
-  log(userId: string, date: DayKey, text: string): Promise<void>;
+  /** Adds a line to the plan history and returns its id, so Undo can take it out again. */
+  log(userId: string, date: DayKey, text: string): Promise<string>;
+  removeLog(userId: string, id: string): Promise<void>;
   history(userId: string, limit: number): Promise<Array<{ date: DayKey; text: string }>>;
 }
 

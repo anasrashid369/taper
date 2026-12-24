@@ -7,9 +7,9 @@ import type { ActionResult } from '@/server/actions/safe-action';
 type Action = (raw: unknown) => Promise<ActionResult>;
 
 /** One-field log form (weight, sleep): progressively enhanced, works before JavaScript loads. */
-export function QuickLog({ action, name, label, unit, step, placeholder, defaultValue }: { action: Action; name: string; label: string; unit: string; step: string; placeholder: string; defaultValue?: number | undefined }) {
+export function QuickLog({ action, name, label, unit, step, placeholder, defaultValue, idPrefix = 'quick' }: { action: Action; name: string; label: string; unit: string; step: string; placeholder: string; defaultValue?: number | undefined; idPrefix?: string }) {
   const [state, formAction, pending] = useActionState(async (_: ActionResult | null, fd: FormData) => action(fd), null);
-  const id = `quick-${name}`;
+  const id = `${idPrefix}-${name}`;
   return (
     <form action={formAction} className="space-y-1.5">
       <label htmlFor={id} className="block text-sm font-medium">
@@ -17,7 +17,7 @@ export function QuickLog({ action, name, label, unit, step, placeholder, default
       </label>
       <div className="flex gap-2">
         <div className="relative flex-1">
-          <Input id={id} name={name} type="number" inputMode="decimal" step={step} placeholder={placeholder} defaultValue={defaultValue} required aria-invalid={state?.ok === false || undefined} aria-describedby={`${id}-msg`} className="pr-10 font-mono" />
+          <Input id={id} name={name} type="number" inputMode="decimal" step={step} placeholder={placeholder} defaultValue={defaultValue} required aria-invalid={state?.ok === false || undefined} aria-describedby={`${id}-msg`} className="pr-10 tabular" />
           <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-sm text-muted">{unit}</span>
         </div>
         <Button type="submit" variant="secondary" disabled={pending}>

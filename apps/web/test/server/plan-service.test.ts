@@ -1,6 +1,7 @@
 import { addDays } from '@taper/core';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { AdviceNotFoundError, PlanService } from '@/server/services/plan-service';
+import { AdviceNotFoundError, PlanService, UndoConflictError } from '@/server/services/plan-service';
+import { drizzleRepositories } from '@/server/repositories/drizzle';
 import { freshDb, newUser } from './helpers';
 
 const TODAY = '2027-03-17';
@@ -23,6 +24,92 @@ async function flatScaleOnTarget() {
     await env.repos.food.add(env.userId, { date: addDays(TODAY, -i), slot: 'lunch', name: 'Day', foodId: null, amount: 1, unit: 'day', kcal: 2800, protein: 140, fat: 70, carbs: 400, source: 'custom' });
   }
 }
+
+describe('PlanService undo', () => {
+  it('puts everything back so the same suggestion shows again', async () => {
+    await flatScaleOnTarget();
+    const before = await env.repos.profiles.get(env.userId);
+    const historyBefore = await env.repos.coach.history(env.userId, 10);
+    const reviewBefore = await plan.review(env.userId, TODAY);
+
+    const { undo } = await plan.act(env.userId, 'kcal-up', TODAY);
+    expect(await plan.undo(undo)).toBe('undone');
+
+    const after = await env.repos.profiles.get(env.userId);
+    expect(after).toMatchObject({ kcal: before.kcal, carbs: before.carbs, snoozed: before.snoozed, deload: before.deload, programOverride: before.programOverride });
+    expect(await env.repos.coach.history(env.userId, 10)).toEqual(historyBefore);
+    expect(await plan.review(env.userId, TODAY)).toEqual(reviewBefore);
+    // and it can be acted on again, with the same result
+    expect((await plan.act(env.userId, 'kcal-up', TODAY)).log).toContain('2950');
+  });
+
+  it('undoes a "Not now"', async () => {
+    await flatScaleOnTarget();
+    const undo = await plan.dismiss(env.userId, 'kcal-up', TODAY);
+    expect((await plan.review(env.userId, TODAY)).map((a) => a.id)).not.toContain('kcal-up');
+    await plan.undo(undo);
+    expect((await plan.review(env.userId, TODAY)).map((a) => a.id)).toContain('kcal-up');
+  });
+
+  it('is safe to send twice', async () => {
+    await flatScaleOnTarget();
+    const { undo } = await plan.act(env.userId, 'kcal-up', TODAY);
+    expect(await plan.undo(undo)).toBe('undone');
+    expect(await plan.undo(undo)).toBe('already-undone');
+    expect((await env.repos.profiles.get(env.userId)).kcal).toBe(2800);
+  });
+
+  it('refuses when the plan changed since, rather than overwrite the newer change', async () => {
+    await flatScaleOnTarget();
+    const { undo } = await plan.act(env.userId, 'kcal-up', TODAY);
+    await env.repos.profiles.update(env.userId, { kcal: 3100 });
+    await expect(plan.undo(undo)).rejects.toBeInstanceOf(UndoConflictError);
+    expect((await env.repos.profiles.get(env.userId)).kcal).toBe(3100);
+  });
+
+  // Settings can change fields an action never touches. Restoring calories and carbs on top of a
+  // newer protein or fat target would leave a plan the person never chose.
+  it.each([
+    ['protein and fat in Settings', { protein: 150, fat: 80 }],
+    ['the calorie step in Settings', { kcalStep: 200 }],
+    ['the goal in Settings', { goal: 'fat-loss' as const }],
+    ['low-fat meals in Settings', { lowFatMeals: true }],
+  ])('refuses after a change to %s, and keeps it', async (_what, patch) => {
+    await flatScaleOnTarget();
+    const { undo } = await plan.act(env.userId, 'kcal-up', TODAY);
+    const changed = await env.repos.profiles.update(env.userId, patch);
+    await expect(plan.undo(undo)).rejects.toBeInstanceOf(UndoConflictError);
+    expect(await env.repos.profiles.get(env.userId)).toEqual(changed);
+  });
+
+  it('refuses after a "Not now" in another tab, and keeps it', async () => {
+    await flatScaleOnTarget();
+    const { undo } = await plan.act(env.userId, 'kcal-up', TODAY);
+    await plan.dismiss(env.userId, 'sleep', TODAY);
+    const changed = await env.repos.profiles.get(env.userId);
+    await expect(plan.undo(undo)).rejects.toBeInstanceOf(UndoConflictError);
+    expect(await env.repos.profiles.get(env.userId)).toEqual(changed);
+  });
+
+  it('still undoes when only logs were added since', async () => {
+    await flatScaleOnTarget();
+    const { undo } = await plan.act(env.userId, 'kcal-up', TODAY);
+    await env.repos.body.logWeight(env.userId, TODAY, 62.1);
+    expect(await plan.undo(undo)).toBe('undone');
+  });
+});
+
+describe('PlanService under concurrent changes', () => {
+  // The embedded test database runs transactions one at a time, so this checks the outcome; on a real
+  // Postgres server the row lock in PlanService is what makes it hold.
+  it('keeps every "Not now" made at the same moment', async () => {
+    await flatScaleOnTarget();
+    await env.repos.profiles.update(env.userId, { snoozed: {} });
+    const inTx = (id: string) => env.db.transaction((tx) => new PlanService(drizzleRepositories(tx as unknown as typeof env.db)).dismiss(env.userId, id, TODAY));
+    await Promise.all([inTx('sleep'), inTx('volume'), inTx('kcal-up')]);
+    expect(Object.keys((await env.repos.profiles.get(env.userId)).snoozed).sort()).toEqual(['kcal-up', 'sleep', 'volume']);
+  });
+});
 
 describe('PlanService', () => {
   it('raises calories end to end and records why', async () => {

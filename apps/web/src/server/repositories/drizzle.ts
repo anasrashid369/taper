@@ -33,6 +33,11 @@ class DrizzleProfiles implements ProfileRepository {
     return toProfile(raced);
   }
 
+  async lock(userId: string): Promise<void> {
+    await this.get(userId); // the row must exist to be locked
+    await this.db.select({ userId: t.profile.userId }).from(t.profile).where(eq(t.profile.userId, userId)).for('update');
+  }
+
   async update(userId: string, p: ProfilePatch): Promise<Profile> {
     await this.get(userId);
     const { deload, onboarded, ...rest } = p;
@@ -290,7 +295,12 @@ class DrizzleCoach implements CoachRepository {
   }
 
   async log(userId: string, date: DayKey, text: string) {
-    await this.db.insert(t.coachLog).values({ userId, date, text });
+    const [row] = await this.db.insert(t.coachLog).values({ userId, date, text }).returning({ id: t.coachLog.id });
+    return row!.id;
+  }
+
+  async removeLog(userId: string, id: string) {
+    await this.db.delete(t.coachLog).where(and(eq(t.coachLog.id, id), eq(t.coachLog.userId, userId)));
   }
 
   async history(userId: string, limit: number) {
