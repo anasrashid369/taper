@@ -1,16 +1,19 @@
 import Image from 'next/image';
-import type { ReactNode } from 'react';
-import { GOAL_INFO, type Goal } from '@taper/core';
+import { Suspense } from 'react';
+import { GOAL_INFO, GOALS, type Goal } from '@taper/core';
+import { Magnetic } from '@/components/motion/magnetic';
 import { ButtonLink } from '@/components/ui/button';
 import { Wordmark } from '@/components/ui/logo';
 import { PHOTOS, pexelsUrl, type Photo } from '@/content/photos';
+import { CoachPreview } from './_landing/coach-preview';
+import { buildPreview } from './_landing/preview-data';
 import { DemoButton } from './login/demo-button';
 
 const REPO = 'https://github.com/anasrashid369/taper';
 
-/** The general goals. The skinny-to-muscular track has its own section below them. */
-const GOAL_PHOTOS: Record<Exclude<Goal, 'lean-bulk'>, Photo> = {
+const GOAL_PHOTOS: Record<Goal, Photo> = {
   muscle: PHOTOS.curl,
+  'lean-bulk': PHOTOS.bench,
   'fat-loss': PHOTOS.kettlebell,
   strength: PHOTOS.press,
   fitness: PHOTOS.squatClass,
@@ -19,141 +22,173 @@ const GOAL_PHOTOS: Record<Exclude<Goal, 'lean-bulk'>, Photo> = {
 export default function Home() {
   return (
     <>
-      <Hero />
+      <Header />
       <main id="main">
+        <Hero />
+        <HowItDecides />
         <Goals />
-        <LeanBulk />
-        <Features />
+        <ComingNext />
         <Limits />
+        <FinalCall />
       </main>
       <Footer />
     </>
   );
 }
 
-function Hero() {
+function Header() {
   return (
-    <div className="relative isolate overflow-hidden bg-slate-950 text-white">
-      <Image src={PHOTOS.hero.src} alt="" placeholder="blur" preload fetchPriority="high" fill sizes="100vw" className="-z-10 object-cover object-[70%_center]" />
-      {/* One soft navy fade, only where the text sits, so the photo stays the star. */}
-      <div aria-hidden className="absolute inset-0 -z-10 bg-linear-to-r from-slate-950/90 via-slate-950/60 to-slate-950/10 max-sm:bg-slate-950/65" />
-      <div className="mx-auto max-w-6xl px-5 sm:px-8">
-        <header className="flex items-center justify-between py-6">
-          <Wordmark />
-          <nav className="flex items-center gap-2">
-            <ButtonLink href={REPO} variant="glass" size="sm" className="max-sm:hidden">
-              GitHub
-            </ButtonLink>
-            <ButtonLink href="/login" variant="glass" size="sm">
-              Sign in
-            </ButtonLink>
-          </nav>
-        </header>
-        <section className="max-w-xl py-20 sm:py-32">
-          <h1 className="font-display text-5xl leading-[1.05] font-semibold tracking-tight sm:text-6xl">A coach that is watching every rep.</h1>
-          <p className="mt-6 text-lg text-white/85">
-            Taper watches your sets through your phone&rsquo;s camera, tells you how to fix your form, and adjusts your plan from what you log. Whatever
-            you are training for.
-          </p>
-          <div className="mt-9 flex flex-wrap gap-3">
-            <DemoButton size="lg" variant="light" />
-            <ButtonLink href="/login" variant="glass" size="lg">
-              Create an account
-            </ButtonLink>
-          </div>
-          <p className="mt-4 text-sm text-white/75">The demo opens with eight weeks of sample data. No sign-up needed.</p>
-        </section>
+    <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5 sm:px-8">
+      <Wordmark />
+      <nav aria-label="Site" className="flex items-center gap-1">
+        <ButtonLink href={REPO} variant="ghost" size="sm" className="max-sm:hidden">
+          GitHub
+        </ButtonLink>
+        <ButtonLink href="/login" prefetch={false} variant="secondary" size="sm">
+          Sign in
+        </ButtonLink>
+      </nav>
+    </header>
+  );
+}
+
+function Hero() {
+  // Runs the real coaching rules for every slider position while the page is built.
+  const preview = buildPreview();
+  return (
+    <section
+      aria-labelledby="hero"
+      className="mx-auto grid max-w-6xl gap-12 px-5 pt-8 pb-20 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,580px)] lg:items-center lg:gap-16 lg:pt-14 lg:pb-28"
+    >
+      <div>
+        <h1 id="hero" className="display text-[2.75rem] sm:text-6xl lg:text-[4.4rem]">
+          A coach that adjusts as you do.
+        </h1>
+        <p className="mt-6 max-w-lg text-lg leading-relaxed text-muted">
+          Set a goal and log your weight. Taper checks the trend against the healthy range for your goal and tells you what to change, with
+          the numbers behind it.
+        </p>
+        <div className="mt-9">
+          <Suspense>
+            <DemoButton
+              size="lg"
+              magnetic
+              beside={
+                <Magnetic>
+                  <ButtonLink href="/login" prefetch={false} variant="secondary" size="lg">
+                    Create an account
+                  </ButtonLink>
+                </Magnetic>
+              }
+              note={<p className="mt-4 text-sm text-pretty text-muted">The demo opens with eight weeks of sample data. No sign-up needed.</p>}
+            />
+          </Suspense>
+        </div>
       </div>
-    </div>
+      {/* Suspense boundaries let React hydrate each interactive part in its own short task. */}
+      <Suspense>
+        <CoachPreview goals={preview} />
+      </Suspense>
+    </section>
+  );
+}
+
+const STEPS = [
+  ['Set a goal', 'Your goal, age, height and weight set your calories and protein. Five goals, from losing fat to a lean bulk.'],
+  ['Log a little', 'Weigh in most mornings. Log meals when you can, and a tape check once a month if your goal uses one.'],
+  [
+    'Get one clear change',
+    'Rules compare your 7-day average with the healthy range for your goal. When it drifts, you get one change and the numbers behind it. One tap applies it.',
+  ],
+] as const;
+
+function HowItDecides() {
+  return (
+    <section aria-labelledby="how" className="border-t border-rule">
+      <div className="mx-auto max-w-6xl px-5 py-20 sm:px-8 sm:py-24">
+        <h2 id="how" className="display max-w-xl text-3xl sm:text-4xl">
+          How it decides
+        </h2>
+        <ol className="mt-12 grid gap-10 md:grid-cols-3 md:gap-8">
+          {STEPS.map(([title, body], i) => (
+            <li key={title} className="border-t border-rule-strong/40 pt-5">
+              <span className="display text-sm text-teal tabular">0{i + 1}</span>
+              <h3 className="mt-3 font-display text-xl font-bold tracking-tight">{title}</h3>
+              <p className="mt-2 leading-relaxed text-muted">{body}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
   );
 }
 
 function Goals() {
   return (
-    <section aria-labelledby="goals" className="mx-auto max-w-6xl px-5 py-20 sm:px-8 sm:py-28">
-      <SectionIntro id="goals" eyebrow="For every goal" title="Pick what you are training for. The plan follows.">
-        Your goal sets your calories, protein and the weekly weight change Taper aims for. Change it any time.
-      </SectionIntro>
-      <ul className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        {(Object.keys(GOAL_PHOTOS) as Array<keyof typeof GOAL_PHOTOS>).map((g) => (
-          <li key={g} className="overflow-hidden rounded-2xl border border-rule bg-surface shadow-card">
-            <div className="relative aspect-4/3">
-              <Image src={GOAL_PHOTOS[g].src} alt={GOAL_PHOTOS[g].alt} placeholder="blur" fill sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw" className="object-cover" />
-            </div>
-            <div className="p-5">
-              <h3 className="font-display text-lg font-semibold tracking-tight">{GOAL_INFO[g].label}</h3>
-              <p className="mt-1 text-sm text-muted">{GOAL_INFO[g].blurb}</p>
-            </div>
-          </li>
-        ))}
+    <section aria-labelledby="goals" className="mx-auto max-w-6xl px-5 pb-20 sm:px-8 sm:pb-28">
+      <div className="max-w-2xl">
+        <h2 id="goals" className="display text-3xl sm:text-4xl">
+          Five goals. One set of rules.
+        </h2>
+        <p className="mt-4 text-lg text-muted">
+          Each goal starts from its own calories and protein, and aims for its own rate of change. Switch any time.
+        </p>
+      </div>
+      <ul className="mt-12 grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-5">
+        {GOALS.map((g, i) => {
+          const info = GOAL_INFO[g];
+          const last = i === GOALS.length - 1;
+          const kcal = info.kcalOffset === 0 ? 'Maintenance' : `${info.kcalOffset > 0 ? '+' : '−'}${Math.abs(info.kcalOffset)} kcal`;
+          return (
+            <li key={g} className={last ? 'col-span-2 lg:col-span-1' : ''}>
+              <div className={`relative overflow-hidden rounded-xl bg-raised ${last ? 'aspect-[16/9] lg:aspect-[4/5]' : 'aspect-[4/5]'}`}>
+                <Image
+                  src={GOAL_PHOTOS[g].src}
+                  alt={GOAL_PHOTOS[g].alt}
+                  placeholder="blur"
+                  fill
+                  sizes="(min-width: 1024px) 20vw, 50vw"
+                  className="object-cover"
+                />
+              </div>
+              <h3 className="mt-3 font-display text-lg font-bold tracking-tight">{info.label}</h3>
+              <p className="mt-0.5 text-sm text-muted tabular">
+                {kcal} · {info.proteinPerKg.toFixed(1)} g protein per kg
+              </p>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );
 }
 
-const TRACK_POINTS = [
-  ['Six meals on a schedule', 'A plan for the day with reminders for your phone, and a 560 kcal shake you log with one tap.'],
-  ['Calories that follow the scale', 'Checked every three weeks from your weigh-ins, with a step up for every 5 kg you gain.'],
-  ['A tape check each month', 'Waist against chest and arms tells muscle from fat long before the mirror does.'],
-  ['Three phases, then the cut', 'You move on when your lifts stall, not when the calendar says so. Neck work and an honest jawline guide included.'],
+const NEXT = [
+  ['Camera form coaching', 'Rep counting and form cues from your phone’s camera, and a replay of each set.'],
+  ['Photo meal logging', 'Take a photo of your plate, check the guess, then log it.'],
+  ['Workout logging', 'Log your sets and get the weight to use next session.'],
 ] as const;
 
-function LeanBulk() {
+function ComingNext() {
   return (
-    <section aria-labelledby="lean-bulk" className="mx-auto max-w-6xl px-5 pb-20 sm:px-8 sm:pb-28">
-      <div className="grid overflow-hidden rounded-3xl border border-rule bg-surface shadow-card lg:grid-cols-2">
-        <div className="relative aspect-3/2 lg:aspect-auto">
-          <Image src={PHOTOS.bench.src} alt={PHOTOS.bench.alt} placeholder="blur" fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" />
-        </div>
-        <div className="p-7 sm:p-10">
-          <p className="text-sm font-medium text-accent-ink">{GOAL_INFO['lean-bulk'].label}</p>
-          <h2 id="lean-bulk" className="mt-2 font-display text-3xl font-semibold tracking-tight">
-            Thin, and the scale will not move?
+    <section aria-labelledby="next" className="border-y border-rule bg-sunk">
+      <div className="mx-auto grid max-w-6xl gap-10 px-5 py-20 sm:px-8 lg:grid-cols-[1fr_2fr] lg:gap-16">
+        <div>
+          <h2 id="next" className="display text-3xl sm:text-4xl">
+            Coming next
           </h2>
-          <p className="mt-3 text-muted">
-            For most naturally skinny lifters the problem is food, not training. This track turns a three-year lean-bulk plan into one small step a
-            day.
-          </p>
-          <ul className="mt-6 space-y-4">
-            {TRACK_POINTS.map(([title, body]) => (
-              <li key={title} className="flex gap-3">
-                <span aria-hidden className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
-                <span>
-                  <span className="font-medium">{title}.</span> <span className="text-muted">{body}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-6 text-sm text-muted">The demo follows this track, two months in.</p>
+          <p className="mt-4 text-muted">Not built yet. These are the next things on the list; nothing above depends on them.</p>
         </div>
-      </div>
-    </section>
-  );
-}
-
-function Features() {
-  return (
-    <section aria-labelledby="how" className="border-y border-rule bg-surface">
-      <div className="mx-auto max-w-6xl space-y-24 px-5 py-20 sm:space-y-32 sm:px-8 sm:py-28">
-        <h2 id="how" className="sr-only">
-          How it works
-        </h2>
-        <Feature
-          eyebrow="Form coach"
-          title="Set your phone down. Get coached."
-          media={<PhotoFrame photo={PHOTOS.coach} />}
-        >
-          Pose tracking runs on your phone, so video never leaves it. Taper counts reps, catches faults like shallow squats, flared elbows or a
-          swinging torso, and tells you the one thing to fix. Afterwards, replay the set with your skeleton drawn over it, rep by rep.
-        </Feature>
-        <Feature eyebrow="Adaptive plan" title="A plan that reads your logs." media={<SampleAdvice />} flip>
-          Rules check your weigh-ins, food, sleep and lifts every day. They tell you when to add weight, take a deload week or change calories, and
-          always show the numbers behind it. One tap applies the change.
-        </Feature>
-        <Feature eyebrow="Posture and meals" title="Check posture. Snap your plate." media={<PhotoFrame photo={PHOTOS.overhead} />}>
-          A front and side photo track your shoulder line and forward-head angle over the weeks. For food, take a photo: a vision model names the
-          dish and estimates the portion, and you confirm it before it is logged.
-        </Feature>
+        <ul className="divide-y divide-rule border-y border-rule">
+          {NEXT.map(([title, body]) => (
+            <li key={title} className="flex flex-col gap-2 py-5 sm:flex-row sm:items-baseline sm:gap-6">
+              <span className="w-fit shrink-0 rounded-full border border-rule-strong/60 px-2.5 py-0.5 text-xs text-muted">Planned</span>
+              <span>
+                <span className="font-semibold">{title}.</span> <span className="text-muted">{body}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );
@@ -161,27 +196,47 @@ function Features() {
 
 function Limits() {
   return (
-    <section aria-labelledby="limits" className="mx-auto max-w-3xl px-5 py-20 text-center sm:px-8 sm:py-28">
-      <h2 id="limits" className="font-display text-2xl font-semibold tracking-tight">
-        Honest limits
-      </h2>
-      <p className="mt-4 text-muted">
-        One camera sees in 2D, so it cannot judge spinal rounding or whether a load is safe for you. Form feedback is guidance, not a spotter. The
-        rep classifier is trained on a public labelled dataset, and its measured accuracy is published in the repo.
-      </p>
-      <div className="mt-8 flex justify-center">
-        <DemoButton size="lg" />
+    <section aria-labelledby="limits" className="mx-auto max-w-6xl px-5 py-20 sm:px-8 sm:py-24">
+      <div className="max-w-2xl">
+        <h2 id="limits" className="display text-3xl sm:text-4xl">
+          Honest limits
+        </h2>
+        <p className="mt-4 text-lg leading-relaxed text-muted">
+          Taper is arithmetic and rules, not a doctor. Starting calories come from a standard estimate of what a body like yours burns, and
+          your weigh-ins correct it over the weeks. Every rule is a plain threshold you can read in the source. If you have a medical
+          condition, check the plan with your doctor first.
+        </p>
+      </div>
+    </section>
+  );
+}
+
+function FinalCall() {
+  return (
+    <section aria-labelledby="final" className="edge-taper bg-surface">
+      <div className="mx-auto max-w-6xl px-5 pb-24 sm:px-8">
+        <h2 id="final" className="display max-w-2xl text-4xl sm:text-5xl">
+          See it with eight weeks of data.
+        </h2>
+        <p className="mt-4 max-w-xl text-lg text-muted">
+          The demo is a full account with weigh-ins, meals and a plan review. Nothing to fill in.
+        </p>
+        <div className="mt-8">
+          <Suspense>
+            <DemoButton size="lg" />
+          </Suspense>
+        </div>
       </div>
     </section>
   );
 }
 
 function Footer() {
-  const credits = Object.values(PHOTOS);
+  const credits = Object.values(GOAL_PHOTOS);
   return (
-    <footer className="border-t border-rule">
+    <footer className="border-t border-rule bg-surface">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-sm text-muted sm:px-8">
-        <span>Built with Next.js, MediaPipe, PyTorch and Postgres.</span>
+        <span>Built with Next.js, React, TypeScript and Postgres.</span>
         <span>
           Photos from Pexels:{' '}
           {credits.map((p, i) => (
@@ -198,62 +253,5 @@ function Footer() {
         </a>
       </div>
     </footer>
-  );
-}
-
-function SectionIntro({ id, eyebrow, title, children }: { id: string; eyebrow: string; title: string; children: ReactNode }) {
-  return (
-    <div className="max-w-2xl">
-      <p className="text-sm font-medium text-accent-ink">{eyebrow}</p>
-      <h2 id={id} className="mt-2 font-display text-3xl font-semibold tracking-tight sm:text-4xl">
-        {title}
-      </h2>
-      <p className="mt-4 text-lg text-muted">{children}</p>
-    </div>
-  );
-}
-
-function Feature({ eyebrow, title, media, flip, children }: { eyebrow: string; title: string; media: ReactNode; flip?: boolean; children: ReactNode }) {
-  return (
-    <article className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
-      <div className={flip ? 'lg:order-2' : ''}>
-        <p className="text-sm font-medium text-accent-ink">{eyebrow}</p>
-        <h3 className="mt-2 font-display text-3xl font-semibold tracking-tight">{title}</h3>
-        <p className="mt-4 text-lg text-muted">{children}</p>
-      </div>
-      <div className={flip ? 'lg:order-1' : ''}>{media}</div>
-    </article>
-  );
-}
-
-function PhotoFrame({ photo }: { photo: Photo }) {
-  return (
-    <div className="relative aspect-3/2 overflow-hidden rounded-2xl shadow-card">
-      <Image src={photo.src} alt={photo.alt} placeholder="blur" fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" />
-    </div>
-  );
-}
-
-/** A static picture of what the plan review looks like, built from the same tokens as the app. */
-function SampleAdvice() {
-  const items = [
-    { dot: 'bg-accent', tag: 'Do this', title: 'Two lifts stalled: take a deload week', body: 'Bench and row have not beaten their best in three sessions.' },
-    { dot: 'bg-good', tag: 'On track', title: 'Scale is on plan: +0.18 kg a week', body: 'Inside the 0.15-0.25 kg band for your goal. Change nothing.' },
-  ];
-  return (
-    <div aria-hidden className="rounded-2xl bg-sunk p-5 sm:p-8">
-      <div className="space-y-3">
-        {items.map((a) => (
-          <div key={a.title} className="rounded-xl border border-rule bg-surface p-4 shadow-card">
-            <p className="flex items-center gap-2 text-xs font-medium text-muted">
-              <span className={`size-2 rounded-full ${a.dot}`} />
-              {a.tag}
-            </p>
-            <p className="mt-1.5 font-medium">{a.title}</p>
-            <p className="mt-1 text-sm text-muted">{a.body}</p>
-          </div>
-        ))}
-      </div>
-    </div>
   );
 }

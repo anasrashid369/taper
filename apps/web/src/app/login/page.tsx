@@ -15,13 +15,13 @@ export default function LoginPage() {
         <Wordmark />
       </Link>
       <h1 className="font-display font-semibold tracking-tight text-4xl">Welcome</h1>
-      <p className="mt-2 mb-8 text-muted">Sign in to keep your training, food and form history in one place.</p>
+      <p className="mt-2 mb-8 text-muted">Sign in to keep your weight, meals and plan in one place.</p>
       <Suspense>
         <LoginForm google={env.googleEnabled} />
       </Suspense>
       <div className="mt-8 border-t border-rule pt-6">
         <p className="mb-3 text-sm text-muted">Just looking? The demo has eight weeks of sample data.</p>
-        <DemoButton />
+        <DemoButton variant="secondary" />
       </div>
     </main>
   );
