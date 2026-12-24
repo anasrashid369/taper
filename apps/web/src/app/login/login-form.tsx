@@ -4,6 +4,24 @@ import { useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/field';
 import { signIn, signUp } from '@/lib/auth-client';
+import { UNREACHABLE } from '@/lib/reach';
+
+/** What to say when sign-in or sign-up fails. Never the server's own words. */
+function authError(e: { code?: string | undefined; status?: number | undefined }): string {
+  switch (e.code) {
+    case 'INVALID_EMAIL_OR_PASSWORD':
+      return 'Invalid email or password. Check both and try again.';
+    case 'USER_ALREADY_EXISTS':
+    case 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL':
+      return 'An account with this email already exists. Sign in instead.';
+    case 'PASSWORD_TOO_SHORT':
+      return 'Use at least 8 characters for your password.';
+    case 'INVALID_EMAIL':
+      return 'Enter a valid email address.';
+  }
+  if (e.status === 429) return 'Too many tries in a short time. Wait a minute, then try again.';
+  return 'Something went wrong on our side. Please try again.';
+}
 
 /** Only allow same-site paths after login, so ?next= cannot redirect off-site. */
 function safeNext(next: string | null): string {
@@ -23,9 +41,11 @@ export function LoginForm({ google }: { google: boolean }) {
     const email = String(f.get('email')), password = String(f.get('password'));
     setBusy(true);
     setError(null);
-    const res = mode === 'in' ? await signIn.email({ email, password }) : await signUp.email({ email, password, name: String(f.get('name') || email.split('@')[0]) });
-    if (res.error) {
-      setError(res.error.message ?? 'Something went wrong. Try again.');
+    const res = await (mode === 'in' ? signIn.email({ email, password }) : signUp.email({ email, password, name: String(f.get('name') || email.split('@')[0]) })).catch(
+      () => null,
+    );
+    if (!res || res.error) {
+      setError(res ? authError(res.error) : UNREACHABLE);
       setBusy(false);
       return;
     }

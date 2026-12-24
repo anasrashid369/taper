@@ -1,4 +1,5 @@
 import type { StaticImageData } from 'next/image';
+import type { Goal } from '@taper/core';
 import lifterBench from '@/assets/photos/lifter-bench.jpg';
 import lifterCurl from '@/assets/photos/lifter-curl.jpg';
 import lifterDumbbellPress from '@/assets/photos/lifter-dumbbell-press.jpg';
@@ -21,3 +22,12 @@ export const PHOTOS = {
 } satisfies Record<string, Photo>;
 
 export const pexelsUrl = (id: number) => `https://www.pexels.com/photo/${id}/`;
+
+/** One photo per goal: the landing page's goal tiles and the sign-up goal cards. */
+export const GOAL_PHOTOS: Record<Goal, Photo> = {
+  muscle: PHOTOS.curl,
+  'lean-bulk': PHOTOS.bench,
+  'fat-loss': PHOTOS.kettlebell,
+  strength: PHOTOS.press,
+  fitness: PHOTOS.squatClass,
+};

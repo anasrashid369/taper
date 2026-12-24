@@ -8,9 +8,13 @@ function useActive() {
   return (href: string) => path === href || path.startsWith(`${href}/`);
 }
 
+/** Setting up a plan comes before the rest of the app, so its links are hidden until then. */
+const useSettingUp = () => usePathname().startsWith('/onboarding');
+
 /** Top bar links on wide screens. */
 export function AppNav() {
   const active = useActive();
+  if (useSettingUp()) return null;
   return (
     <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
       {NAV_ITEMS.map((n) => (
@@ -33,6 +37,7 @@ export function AppNav() {
  */
 export function MobileTabBar() {
   const active = useActive();
+  if (useSettingUp()) return null;
   return (
     <nav
       aria-label="Main"

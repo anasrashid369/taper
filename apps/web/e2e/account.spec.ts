@@ -102,3 +102,22 @@ test('wrong password shows a clear error', async ({ page }) => {
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page.locator('form').getByRole('alert')).toContainText(/invalid/i);
 });
+
+test('a dropped connection while building the plan keeps every answer', async ({ page }) => {
+  await signUp(page, 'Offline Test');
+  await page.getByRole('radio', { name: /Lose fat/ }).check();
+  await page.getByRole('button', { name: 'Next' }).click();
+  await aboutYou(page, { sex: 'Female', age: 33, height: 168, weight: 70 });
+  // The plan is built by a server action: a POST with a Next-Action header. Drop it once.
+  let drop = true;
+  await page.route('**/*', (route) =>
+    drop && route.request().method() === 'POST' && route.request().headers()['next-action'] ? ((drop = false), route.abort()) : route.fallback(),
+  );
+  await page.getByRole('button', { name: 'Build my plan' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Could not reach Taper' })).toBeVisible();
+  await page.getByRole('button', { name: 'Back' }).click();
+  await expect(page.getByLabel('Weight (kg)')).toHaveValue('70');
+  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByRole('button', { name: 'Build my plan' }).click();
+  await expect(page).toHaveURL(/\/today/);
+});

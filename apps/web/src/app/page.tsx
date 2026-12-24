@@ -1,23 +1,15 @@
-import Image from 'next/image';
 import { Suspense } from 'react';
-import { GOAL_INFO, GOALS, type Goal } from '@taper/core';
+import { GOAL_INFO, GOALS } from '@taper/core';
 import { Magnetic } from '@/components/motion/magnetic';
 import { ButtonLink } from '@/components/ui/button';
 import { Wordmark } from '@/components/ui/logo';
-import { PHOTOS, pexelsUrl, type Photo } from '@/content/photos';
+import { GradedPhoto } from '@/components/ui/graded-photo';
+import { GOAL_PHOTOS, pexelsUrl } from '@/content/photos';
 import { CoachPreview } from './_landing/coach-preview';
 import { buildPreview } from './_landing/preview-data';
 import { DemoButton } from './login/demo-button';
 
 const REPO = 'https://github.com/anasrashid369/taper';
-
-const GOAL_PHOTOS: Record<Goal, Photo> = {
-  muscle: PHOTOS.curl,
-  'lean-bulk': PHOTOS.bench,
-  'fat-loss': PHOTOS.kettlebell,
-  strength: PHOTOS.press,
-  fitness: PHOTOS.squatClass,
-};
 
 export default function Home() {
   return (
@@ -149,16 +141,7 @@ function Goals() {
           return (
             <li key={g} className={last ? 'col-span-2 lg:col-span-1' : ''}>
               <div className={`relative isolate overflow-hidden rounded-xl bg-raised ${last ? 'aspect-[16/9] lg:aspect-[4/5]' : 'aspect-[4/5]'}`}>
-                <Image
-                  src={GOAL_PHOTOS[g].src}
-                  alt={GOAL_PHOTOS[g].alt}
-                  placeholder="blur"
-                  fill
-                  sizes="(min-width: 1024px) 20vw, 50vw"
-                  className="object-cover grayscale contrast-[1.15]"
-                />
-                {/* One grade for every photo: the black-and-white image takes navy shadows and teal highlights. */}
-                <div aria-hidden className="absolute inset-0 bg-[linear-gradient(170deg,#2f8f9a_0%,#173a5c_55%,#0b1a2c_100%)] mix-blend-color" />
+                <GradedPhoto photo={GOAL_PHOTOS[g]} sizes="(min-width: 1024px) 20vw, 50vw" />
                 <div aria-hidden className="absolute inset-0 bg-[linear-gradient(170deg,transparent_40%,rgb(8_17_28/0.55))]" />
               </div>
               <h3 className="mt-3 font-display text-lg font-bold tracking-tight">{info.label}</h3>
