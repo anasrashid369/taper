@@ -1,5 +1,5 @@
 import { addDays, FOODS, macrosFor, mondayOf, plannedDay, PROGRAMS, type DayKey } from '@taper/core';
-import type { Repositories, WorkoutSetInput } from '../repositories/ports';
+import type { NewFoodEntry, Repositories, WorkoutSetInput } from '../repositories/ports';
 
 /** Small deterministic PRNG so every demo account tells the same story. */
 function rng(seed: number) {
@@ -38,13 +38,16 @@ export async function seedDemo(repos: Repositories, userId: string, today: DayKe
   await repos.profiles.update(userId, { goal: 'lean-bulk', sex: 'male', birthYear: Number(today.slice(0, 4)) - 24, startDate: start, heightCm: 184, startWeightKg: 59, goalWeightKg: 68, onboarded: true });
 
   // Weight: +0.22 kg/week for five weeks, then flat (the "raise calories" story).
+  const weights = [];
   for (let d = 0; addDays(start, d) <= today; d++) {
     const trend = 59 + Math.min(d, 35) * (0.22 / 7);
-    await repos.body.logWeight(userId, addDays(start, d), Math.round((trend + (rand() - 0.5) * 0.5) * 10) / 10);
+    weights.push({ date: addDays(start, d), kg: Math.round((trend + (rand() - 0.5) * 0.5) * 10) / 10 });
   }
+  await repos.body.logWeights(userId, weights);
 
   // Food: the last ten days, close to the 2,800 kcal target.
   const food = new Map(FOODS.map((f) => [f.id, f]));
+  const entries: NewFoodEntry[] = [];
   for (let i = 1; i <= 10; i++) {
     const date = addDays(today, -i);
     for (const [slot, id, amount] of MEALS) {
@@ -52,9 +55,10 @@ export async function seedDemo(repos: Repositories, userId: string, today: DayKe
       if (!f) throw new Error(`Demo menu uses unknown food ${id}`);
       if (slot === 'night' && rand() < 0.25) continue;
       const m = macrosFor(f, amount);
-      await repos.food.add(userId, { date, slot, name: f.name, foodId: f.id, amount, unit: f.unit, ...m, source: 'library' });
+      entries.push({ date, slot, name: f.name, foodId: f.id, amount, unit: f.unit, ...m, source: 'library' });
     }
   }
+  await repos.food.addMany(userId, entries);
 
   // Sleep: a little short this week.
   for (let i = 0; i < 7; i++) await repos.body.logSleep(userId, addDays(today, -i), Math.round((6 + rand() * 1.2) * 2) / 2);
@@ -62,12 +66,12 @@ export async function seedDemo(repos: Repositories, userId: string, today: DayKe
   // Workouts: the phase-1 plan, one missed session last week, bench stuck for its last three sessions.
   const program = PROGRAMS[0]!;
   const seen = new Map<string, number>();
+  const workouts: Parameters<Repositories['workouts']['importFinished']>[1][number][] = [];
   const lastWeek = addDays(mondayOf(today), -7);
   for (let d = 0; addDays(start, d) < today; d++) {
     const date = addDays(start, d);
     const day = plannedDay(program, date);
     if (!day || (date >= lastWeek && date < mondayOf(today) && day.id === 'l2')) continue;
-    const w = await repos.workouts.start(userId, { date, title: day.title, programId: program.id, dayId: day.id });
     const sets: WorkoutSetInput[] = [];
     let position = 0;
     for (const ex of day.exercises) {
@@ -84,9 +88,9 @@ export async function seedDemo(repos: Repositories, userId: string, today: DayKe
       }
       position++;
     }
-    await repos.workouts.saveSets(userId, w.id, sets);
-    await repos.workouts.finish(userId, w.id);
+    workouts.push({ date, title: day.title, programId: program.id, dayId: day.id, sets });
   }
+  await repos.workouts.importFinished(userId, workouts);
 
   // Form Coach history: goblet squats where the knees keep caving, scores creeping up.
   for (let i = 0; i < 5; i++) {

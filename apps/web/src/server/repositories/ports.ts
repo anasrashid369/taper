@@ -36,6 +36,8 @@ export interface ProfileRepository {
 export interface BodyRepository {
   weights(userId: string, from?: DayKey): Promise<WeightLog[]>;
   logWeight(userId: string, date: DayKey, kg: number): Promise<void>;
+  /** Many weigh-ins in one statement (imports, demo data). Same-day entries replace earlier ones. */
+  logWeights(userId: string, logs: readonly WeightLog[]): Promise<void>;
   deleteWeight(userId: string, date: DayKey): Promise<void>;
   sleep(userId: string, from: DayKey): Promise<SleepLog[]>;
   logSleep(userId: string, date: DayKey, hours: number): Promise<void>;
@@ -67,6 +69,8 @@ export interface FoodEntry extends NewFoodEntry {
 export interface FoodRepository {
   entries(userId: string, date: DayKey): Promise<FoodEntry[]>;
   add(userId: string, entry: NewFoodEntry): Promise<FoodEntry>;
+  /** Many entries in one statement (imports, demo data). */
+  addMany(userId: string, entries: readonly NewFoodEntry[]): Promise<void>;
   remove(userId: string, id: string): Promise<void>;
   /** Daily totals for each day with entries in [from, to]. */
   dailyTotals(userId: string, from: DayKey, to: DayKey): Promise<FoodDay[]>;
@@ -99,6 +103,8 @@ export interface WorkoutRepository {
   /** Upserts many sets in one statement (logging a whole exercise, imports, demo data). */
   saveSets(userId: string, workoutId: string, sets: readonly WorkoutSetInput[]): Promise<void>;
   finish(userId: string, id: string): Promise<void>;
+  /** Finished workouts with their sets, in two statements (imports, demo data). */
+  importFinished(userId: string, workouts: ReadonlyArray<{ date: DayKey; title: string; programId: number | null; dayId: string | null; sets: readonly WorkoutSetInput[] }>): Promise<void>;
   remove(userId: string, id: string): Promise<void>;
   recent(userId: string, limit: number): Promise<Workout[]>;
   /** Finished workouts as plan-engine sessions. */

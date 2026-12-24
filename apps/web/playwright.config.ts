@@ -1,4 +1,15 @@
+import { readdirSync, rmSync } from 'node:fs';
 import { defineConfig, devices } from '@playwright/test';
+
+// Each run gets a throwaway database. Clear out the ones earlier runs left behind, but only in the
+// main process: test workers load this file too, and must not delete the database the server is using.
+if (process.env.TEST_WORKER_INDEX === undefined) {
+  try {
+    for (const d of readdirSync('.data')) if (d.startsWith('e2e-')) rmSync(`.data/${d}`, { recursive: true, force: true });
+  } catch {
+    // no .data folder yet
+  }
+}
 
 const PORT = 3100;
 const ci = !!process.env.CI;

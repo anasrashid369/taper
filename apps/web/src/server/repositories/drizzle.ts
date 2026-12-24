@@ -1,5 +1,6 @@
+import { randomUUID } from 'node:crypto';
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, sql } from 'drizzle-orm';
-import { isGoal, type DayKey, type FoodDay, type Measurement, type Session } from '@taper/core';
+import { isGoal, type DayKey, type FoodDay, type Measurement, type Session, type WeightLog } from '@taper/core';
 import type { Database } from '../db/connect';
 import * as t from '../db/schema';
 import type {
@@ -22,11 +23,14 @@ class DrizzleProfiles implements ProfileRepository {
   constructor(private readonly db: Database) {}
 
   async get(userId: string): Promise<Profile> {
+    // Read first: almost every request finds the row, and a read is far cheaper than an insert attempt.
+    const existing = await this.db.query.profile.findFirst({ where: eq(t.profile.userId, userId) });
+    if (existing) return toProfile(existing);
     const [row] = await this.db.insert(t.profile).values({ userId }).onConflictDoNothing().returning();
     if (row) return toProfile(row);
-    const existing = await this.db.query.profile.findFirst({ where: eq(t.profile.userId, userId) });
-    if (!existing) throw new Error(`No profile for ${userId}`);
-    return toProfile(existing);
+    const raced = await this.db.query.profile.findFirst({ where: eq(t.profile.userId, userId) });
+    if (!raced) throw new Error(`No profile for ${userId}`);
+    return toProfile(raced);
   }
 
   async update(userId: string, p: ProfilePatch): Promise<Profile> {
@@ -56,6 +60,15 @@ class DrizzleBody implements BodyRepository {
 
   async logWeight(userId: string, date: DayKey, kg: number) {
     await this.db.insert(t.weightLog).values({ userId, date, kg }).onConflictDoUpdate({ target: [t.weightLog.userId, t.weightLog.date], set: { kg } });
+  }
+
+  async logWeights(userId: string, logs: readonly WeightLog[]) {
+    if (!logs.length) return;
+    const byDate = new Map(logs.map((l) => [l.date, l.kg])); // one row per day, or Postgres rejects the upsert
+    await this.db
+      .insert(t.weightLog)
+      .values([...byDate].map(([date, kg]) => ({ userId, date, kg })))
+      .onConflictDoUpdate({ target: [t.weightLog.userId, t.weightLog.date], set: { kg: sql`excluded.kg` } });
   }
 
   async deleteWeight(userId: string, date: DayKey) {
@@ -99,6 +112,11 @@ class DrizzleFood implements FoodRepository {
   async add(userId: string, e: NewFoodEntry) {
     const [row] = await this.db.insert(t.foodEntry).values({ ...e, detection: e.detection ?? null, userId }).returning();
     return DrizzleFood.toEntry(row!);
+  }
+
+  async addMany(userId: string, entries: readonly NewFoodEntry[]) {
+    if (!entries.length) return;
+    await this.db.insert(t.foodEntry).values(entries.map((e) => ({ ...e, detection: e.detection ?? null, userId })));
   }
 
   async remove(userId: string, id: string) {
@@ -167,6 +185,16 @@ class DrizzleWorkouts implements WorkoutRepository {
 
   async finish(userId: string, id: string) {
     await this.db.update(t.workout).set({ endedAt: new Date() }).where(and(eq(t.workout.id, id), eq(t.workout.userId, userId)));
+  }
+
+  async importFinished(userId: string, workouts: Parameters<WorkoutRepository['importFinished']>[1]) {
+    if (!workouts.length) return;
+    const ended = new Date();
+    // Ids made here, so each set is tied to its workout without relying on the order RETURNING gives back.
+    const withIds = workouts.map((w) => ({ ...w, id: randomUUID() }));
+    await this.db.insert(t.workout).values(withIds.map((w) => ({ id: w.id, date: w.date, title: w.title, programId: w.programId, dayId: w.dayId, userId, endedAt: ended })));
+    const sets = withIds.flatMap((w) => w.sets.map((s) => ({ ...s, workoutId: w.id })));
+    if (sets.length) await this.db.insert(t.workoutSet).values(sets);
   }
 
   async remove(userId: string, id: string) {

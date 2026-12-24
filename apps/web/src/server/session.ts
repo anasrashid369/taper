@@ -51,7 +51,7 @@ export const requireContext = cache(async (opts: { onboarding?: boolean } = {}) 
   const services = await getServices();
   let profile = await services.repos.profiles.get(user.id);
   if (!profile.onboarded && user.isDemo) {
-    await seedOnce(user.id, () => seedDemo(services.repos, user.id, todayIn(profile.timezone)));
+    await seedOnce(user.id, () => services.transaction((repos) => seedDemo(repos, user.id, todayIn(profile.timezone))));
     profile = await services.repos.profiles.get(user.id);
   }
   if (!profile.onboarded && !opts.onboarding) redirect('/onboarding');

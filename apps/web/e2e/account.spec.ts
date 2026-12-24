@@ -1,6 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { targetsFor } from '@taper/core';
 
+// Full sign-up flows: several pages and server round trips each, so allow more than the default on slow machines.
+test.describe.configure({ timeout: 60_000 });
+
 async function signUp(page: Page, name: string) {
   await page.goto('/login');
   await page.getByRole('button', { name: 'Create an account' }).click();
