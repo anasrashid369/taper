@@ -61,7 +61,6 @@ test.describe('Undo', () => {
 
     // and the plan history no longer mentions the change
     await page.goto('/settings');
-    await page.locator('summary', { hasText: 'Plan changes' }).click();
     await expect(page.getByRole('listitem').filter({ hasText: 'Raised the calorie target to 2950' })).toHaveCount(0);
   });
 

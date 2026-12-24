@@ -36,7 +36,6 @@ test('the demo opens with sample data and the plan can raise calories', async ({
 
   // the change is recorded in the plan history
   await page.getByRole('link', { name: 'Settings' }).first().click();
-  await page.locator('summary', { hasText: 'Plan changes' }).click();
   await expect(page.getByRole('listitem').filter({ hasText: 'Raised the calorie target to 2950 kcal.' })).toBeVisible();
 });
 
