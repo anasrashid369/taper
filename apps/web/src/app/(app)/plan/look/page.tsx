@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { BULK_MISTAKES, EXERCISE_BY_ID, FACE_MYTHS, FACE_WORKS, LOOK_GOALS, LOOK_POINTS, NECK_BLOCK, NECK_RULES, SEE_A_DOCTOR } from '@taper/core';
-import { Card } from '@/components/ui/card';
 import { Disclosure } from '@/components/ui/disclosure';
 
 export const metadata: Metadata = { title: 'Building the look' };
@@ -15,20 +14,19 @@ const Bullets = ({ items }: { items: readonly string[] }) => (
 );
 
 const Section = ({ title, open = false, children }: { title: string; open?: boolean; children: ReactNode }) => (
-  <Card className="py-3 sm:py-4">
-    <Disclosure summary={<span className="font-display text-lg font-semibold tracking-tight">{title}</span>} defaultOpen={open}>
-      <div className="space-y-4 pb-2">{children}</div>
-    </Disclosure>
-  </Card>
+  <Disclosure summary={<span className="text-lg font-semibold">{title}</span>} defaultOpen={open} className="py-3">
+    <div className="space-y-4 pb-4">{children}</div>
+  </Disclosure>
 );
 
 /** Static guide: the same for everyone, so it is prerendered. */
 export default function LookPage() {
   return (
-    <div className="space-y-4">
+    <div className="max-w-3xl space-y-6">
       <p className="text-muted">
         A wide, lean look comes from big lats and shoulders, a full chest and a waist that stays small. Here is what builds it, and what does not.
       </p>
+      <div className="divide-y divide-rule border-y border-rule">
 
       <Section title="What builds the V-taper" open>
         <div className="overflow-x-auto">
@@ -100,6 +98,7 @@ export default function LookPage() {
         <Bullets items={SEE_A_DOCTOR} />
         <p className="text-xs text-muted">General guidance, not medical advice. A check-up before you start gives you baseline blood results to compare against later.</p>
       </Section>
+      </div>
     </div>
   );
 }

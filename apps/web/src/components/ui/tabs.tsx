@@ -3,10 +3,10 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 /** Section tabs as plain links: each tab is its own page, so it can be shared and reloaded. */
-export function TabLinks({ label, tabs }: { label: string; tabs: ReadonlyArray<{ href: string; label: string }> }) {
+export function TabLinks({ label, tabs, className = '' }: { label: string; tabs: ReadonlyArray<{ href: string; label: string }>; className?: string }) {
   const path = usePathname();
   return (
-    <nav aria-label={label} className="flex gap-1 overflow-x-auto rounded-xl border border-rule bg-sunk p-1">
+    <nav aria-label={label} className={`flex gap-1 overflow-x-auto rounded-xl border border-rule bg-sunk p-1 ${className}`}>
       {tabs.map((t) => (
         <Link
           key={t.href}
