@@ -23,6 +23,15 @@ test('capture key screens', async ({ page }, info) => {
   await page.getByRole('button', { name: 'Try the demo' }).first().click();
   await expect(page.getByText('You are in the demo')).toBeVisible({ timeout: 30_000 });
   await page.screenshot({ path: `${dir}/today.png`, fullPage: true });
+  for (const [path, heading, file] of [
+    ['/plan', 'Three phases', 'plan'],
+    ['/plan/eat', 'A day of eating', 'plan-eat'],
+    ['/progress', 'What changed', 'progress'],
+  ] as const) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { name: heading })).toBeVisible();
+    await page.screenshot({ path: `${dir}/${file}.png`, fullPage: true });
+  }
   await page.goto('/settings');
   await expect(page.getByRole('heading', { name: 'Your goal' })).toBeVisible();
   await page.screenshot({ path: `${dir}/settings.png`, fullPage: true });

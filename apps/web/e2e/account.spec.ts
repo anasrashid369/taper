@@ -31,20 +31,28 @@ test('a new lifter signs up, sets up a plan in three steps and logs a weigh-in',
   // Step 2: body stats, then step 3 shows the targets they produce.
   await aboutYou(page, { sex: 'Male', age: 21, height: 184, weight: 59 });
   await expect(page.getByText('2,850 kcal')).toBeVisible();
+  await expect(page.getByText(/118 g protein/)).toBeVisible();
+
+  // A BMI of 17.4 on a gaining goal: the app suggests the skinny-to-muscular track.
+  await expect(page.getByText('Your BMI is 17.4')).toBeVisible();
+  await page.getByRole('button', { name: 'Use this track instead' }).click();
+  await expect(page.getByText(/130 g protein/)).toBeVisible();
+  await expect(page.getByText('Your BMI is 17.4')).toBeHidden();
   await page.getByRole('button', { name: 'Build my plan' }).click();
 
   await expect(page).toHaveURL(/\/today/);
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Hi Asad.');
+  await expect(page.getByText(/^Next meal, \d\d:\d\d/)).toBeVisible();
 
   // Onboarding already logged today's weight, so the log form starts folded away.
   await page.getByText('Log weight and sleep').click();
   const weight = page.getByLabel('Morning weight');
   await weight.fill('590');
-  await page.getByRole('button', { name: 'Log' }).first().click();
+  await page.getByRole('button', { name: 'Log', exact: true }).first().click();
   await expect(page.getByText('That looks too high. Enter kg.')).toBeVisible();
 
   await weight.fill('59.3');
-  await page.getByRole('button', { name: 'Log' }).first().click();
+  await page.getByRole('button', { name: 'Log', exact: true }).first().click();
   await expect(page.getByText('Logged 59.3 kg for today.')).toBeVisible();
 });
 

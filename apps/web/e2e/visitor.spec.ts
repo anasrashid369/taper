@@ -7,7 +7,8 @@ test.describe('a first-time visitor', () => {
     await expect(page.getByRole('button', { name: 'Try the demo' }).first()).toBeVisible();
     for (const goal of ['Build muscle', 'Lose fat', 'Get stronger', 'Stay fit']) await expect(page.getByRole('heading', { name: goal })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Honest limits' })).toBeVisible();
-    await expect(page.getByText(/skinny/i)).toHaveCount(0);
+    // The skinny-to-muscular track has its own section, separate from the general goals.
+    await expect(page.getByRole('heading', { name: 'Thin, and the scale will not move?' })).toBeVisible();
   });
 
   test('is sent to sign in when opening a private page, then back after', async ({ page }) => {
