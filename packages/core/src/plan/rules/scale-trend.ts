@@ -80,7 +80,20 @@ export class ScaleTrendRule implements Rule {
       id: 'scale-ok',
       severity: 'good',
       title: `Scale is on plan: ${perWeek}`,
-      body: `${trend} That is inside the expected range (${expected}). Change nothing.`,
+      body: `${trend} ${onPlanWording(Number(rate.toFixed(2)), band, goal.direction, expected)}`,
     }];
   }
+}
+
+/**
+ * The rule changes nothing inside the band and also a little either side of it, so the wording says
+ * which one it is. `shown` is the rate as the title prints it, so the two never disagree.
+ */
+function onPlanWording(shown: number, [low, high]: readonly [number, number], direction: number, expected: string): string {
+  if (shown >= low && shown <= high) return `The plan expects ${expected}, and this is inside that range. Change nothing.`;
+  const above = shown > high;
+  const side = direction === 0
+    ? `a little ${above ? 'above' : 'below'} that range`
+    : `a little ${above === direction > 0 ? 'faster' : 'slower'} than that`;
+  return `The plan expects ${expected}. This is ${side}, but close enough that nothing needs changing.`;
 }

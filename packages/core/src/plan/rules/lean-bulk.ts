@@ -73,7 +73,9 @@ export class BulkRateRule implements Rule {
       id: 'scale-ok',
       severity: 'good',
       title: `Gaining ${perWeek}: on plan`,
-      body: `${trend} The plan aims for ${describeRateBand(band)} at this stage and only trims food above ${fixed(fast, 2)} kg, so change nothing.`,
+      body: Number(r.rate.toFixed(2)) > high
+        ? `${trend} The plan aims for ${describeRateBand(band)} at this stage. This is a little faster than that, but the plan only trims food above ${fixed(fast, 2)} kg a week, so change nothing.`
+        : `${trend} The plan aims for ${describeRateBand(band)} at this stage, and this is inside that range. Change nothing.`,
     }];
   }
 }
