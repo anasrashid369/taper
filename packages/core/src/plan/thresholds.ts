@@ -20,6 +20,11 @@ export const DEFAULT_THRESHOLDS: PlanThresholds = {
   postureGainDeg: 3,
   taperGain: 0.03,
   snoozeDays: 7,
+  bulkWindowWeeks: 3,
+  bulkFastKg: 0.3,
+  bulkMilestoneKg: 5,
+  waistMarginCm: 0.5,
+  noGainWeeks: 8,
 };
 
 /** Hard sets per muscle per week from Phase 2, with extra back and shoulder work for posture and shape. */

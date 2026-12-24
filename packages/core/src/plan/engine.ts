@@ -8,6 +8,10 @@ import { LoadProgressionRule } from './rules/load-progression';
 import { ConsistencyRule, VolumeRule } from './rules/consistency';
 import { SleepRule } from './rules/recovery';
 import { FormRule, PostureRule } from './rules/form-posture';
+import { BulkRateRule, DoctorCheckRule, WeightMilestoneRule } from './rules/lean-bulk';
+import { PhaseUpRule } from './rules/phase-up';
+import { MeasurementRule } from './rules/measurements';
+import type { Goal } from '../domain/goals';
 import type { Advice, PlanAction, PlanContext, Rule, Severity } from './types';
 
 export const DEFAULT_RULES: readonly Rule[] = [
@@ -22,13 +26,45 @@ export const DEFAULT_RULES: readonly Rule[] = [
   new PostureRule(),
 ];
 
+const TRAINING_RULES: readonly Rule[] = [
+  new DeloadRule(),
+  new LoadProgressionRule(),
+  new ConsistencyRule(),
+  new VolumeRule(),
+  new SleepRule(),
+  new FormRule(),
+  new PostureRule(),
+];
+
+/**
+ * The checks each goal runs. A goal swaps or adds rules here; the engine never changes.
+ * The skinny-to-muscular track replaces the general scale rule with the lean-bulk plan's own rules.
+ */
+export const GOAL_RULES: Readonly<Record<Goal, readonly Rule[]>> = {
+  muscle: [new IntakeRule(), new ScaleTrendRule(), new PhaseUpRule(), ...TRAINING_RULES, new MeasurementRule()],
+  'lean-bulk': [
+    new IntakeRule(),
+    new BulkRateRule(),
+    new WeightMilestoneRule(),
+    new DoctorCheckRule(),
+    new PhaseUpRule(),
+    ...TRAINING_RULES,
+    new MeasurementRule({ remind: true, trimKcal: 200 }),
+  ],
+  strength: [new IntakeRule(), new ScaleTrendRule(), new PhaseUpRule(), ...TRAINING_RULES, new MeasurementRule()],
+  'fat-loss': [new IntakeRule(), new ScaleTrendRule(), ...TRAINING_RULES],
+  fitness: [new IntakeRule(), new ScaleTrendRule(), ...TRAINING_RULES],
+};
+
+export const rulesFor = (goal: Goal): readonly Rule[] => GOAL_RULES[goal];
+
 const ORDER: Record<Severity, number> = { act: 0, watch: 1, good: 2 };
 
 /**
  * Runs every rule over the logs and returns advice, most urgent first.
  * Pass your own rule list to add, remove or swap checks without touching this function.
  */
-export function reviewPlan(ctx: PlanContext, rules: readonly Rule[] = DEFAULT_RULES): Advice[] {
+export function reviewPlan(ctx: PlanContext, rules: readonly Rule[] = rulesFor(ctx.goal)): Advice[] {
   const seen = new Set<string>();
   const items = rules
     .flatMap((r) => r.evaluate(ctx))
@@ -55,7 +91,12 @@ export interface PlanState {
   targets: Targets;
   deload: Deload | null;
   snoozed: Record<string, DayKey>;
+  /** Fixed programme phase, or null to follow the calendar. */
+  programOverride?: number | null;
 }
+
+/** Snooze date for advice that should never come back. */
+export const FOREVER: DayKey = '9999-12-31';
 
 export interface ActionResult {
   state: PlanState;
@@ -69,11 +110,14 @@ export function applyPlanAction(state: PlanState, action: PlanAction, adviceId: 
     case 'adjustCalories': {
       const targets = { ...state.targets, kcal: state.targets.kcal + action.deltaKcal, carbs: Math.max(0, state.targets.carbs + action.deltaCarbsG) };
       const verb = action.deltaKcal > 0 ? 'Raised' : 'Lowered';
+      const until = action.once ? FOREVER : addDays(today, action.recheckInDays ?? snoozeDays);
       return {
-        state: { ...state, targets, snoozed: { ...state.snoozed, [adviceId]: addDays(today, snoozeDays) } },
+        state: { ...state, targets, snoozed: { ...state.snoozed, [adviceId]: until } },
         log: `${verb} the calorie target to ${targets.kcal} kcal.`,
       };
     }
+    case 'setPhase':
+      return { state: { ...state, programOverride: action.phase }, log: `Moved to Phase ${action.phase}.` };
     case 'startDeload':
       return { state: { ...state, deload: { from: today, to: addDays(today, action.days - 1) } }, log: `Deload week started on ${today}.` };
     case 'endDeload':

@@ -1,7 +1,7 @@
 import { gainRateBand } from './body';
 import type { Macros } from './types';
 
-export const GOALS = ['muscle', 'fat-loss', 'strength', 'fitness'] as const;
+export const GOALS = ['muscle', 'lean-bulk', 'fat-loss', 'strength', 'fitness'] as const;
 export type Goal = (typeof GOALS)[number];
 export type Sex = 'male' | 'female';
 
@@ -29,6 +29,15 @@ export const GOAL_INFO: Readonly<Record<Goal, GoalInfo>> = {
     blurb: 'A small surplus and progressive training. The scale should creep up slowly.',
     kcalOffset: 300,
     proteinPerKg: 2,
+    direction: 1,
+    rateBand: (months) => gainRateBand(months),
+  },
+  'lean-bulk': {
+    id: 'lean-bulk',
+    label: 'Skinny to muscular',
+    blurb: 'For naturally thin lifters: a lean bulk spread over six meals, three training phases and a monthly tape check.',
+    kcalOffset: 300,
+    proteinPerKg: 2.2,
     direction: 1,
     rateBand: (months) => gainRateBand(months),
   },
@@ -69,6 +78,23 @@ export interface BodyStats {
   sex: Sex;
 }
 
+/** Below this BMI the app suggests the skinny-to-muscular track. */
+export const UNDERWEIGHT_BMI = 18.5;
+
+export const bmi = (weightKg: number, heightCm: number): number => weightKg / (heightCm / 100) ** 2;
+
+/** True when the lean-bulk track fits better than the goal someone picked. */
+export const suggestsLeanBulk = (goal: Goal, weightKg: number, heightCm: number): boolean =>
+  goal !== 'lean-bulk' && GOAL_INFO[goal].direction >= 0 && bmi(weightKg, heightCm) < UNDERWEIGHT_BMI;
+
+/** Fat in one meal that most people with a sensitive stomach handle well. Used by the low-fat meals preference. */
+export const FAT_PER_MEAL_CAP_G = 20;
+
+export interface TargetOptions {
+  /** Lighter meals: fat at 20% of calories instead of 25%, with the rest from carbohydrate. */
+  lowFatMeals?: boolean;
+}
+
 /** Activity factor for three to five training sessions a week. */
 export const TRAINING_ACTIVITY = 1.55;
 
@@ -79,13 +105,18 @@ export function maintenanceKcal(b: BodyStats, activity = TRAINING_ACTIVITY): num
 }
 
 /** Starting daily targets for a goal. The plan rules adjust kcal from weigh-ins after that. */
-export function targetsFor(goal: Goal, b: BodyStats): Macros {
+export function targetsFor(goal: Goal, b: BodyStats, options: TargetOptions = {}): Macros {
   const g = GOAL_INFO[goal];
   const kcal = Math.max(b.sex === 'male' ? 1500 : 1200, Math.round((maintenanceKcal(b) + g.kcalOffset) / 50) * 50);
   const protein = Math.min(220, Math.round(b.weightKg * g.proteinPerKg));
-  const fat = Math.round(Math.max(0.8 * b.weightKg, (kcal * 0.25) / 9));
-  const carbs = Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4));
-  return { kcal, protein, fat, carbs };
+  return { kcal, protein, ...fatAndCarbs(kcal, protein, b.weightKg, options) };
+}
+
+/** Splits what protein leaves of the calories: fat first (at least 0.8 g/kg), carbohydrate gets the rest. */
+export function fatAndCarbs(kcal: number, protein: number, weightKg: number, options: TargetOptions = {}): { fat: number; carbs: number } {
+  const fatShare = options.lowFatMeals ? 0.2 : 0.25;
+  const fat = Math.round(Math.max(0.8 * weightKg, (kcal * fatShare) / 9));
+  return { fat, carbs: Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4)) };
 }
 
 /** "0.10-0.15 kg a week" or "a loss of 0.40-0.80 kg a week". */

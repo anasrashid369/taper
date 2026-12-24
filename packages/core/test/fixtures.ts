@@ -15,6 +15,8 @@ export function context(over: Partial<PlanContext> = {}): PlanContext {
   return {
     today: TODAY,
     startDate: '2027-01-04',
+    startWeightKg: 59,
+    measurements: [],
     phase: 1,
     plannedSessionsPerWeek: 4,
     targets: { kcal: 2800, protein: 135, fat: 80, carbs: 410, kcalStep: 150 },

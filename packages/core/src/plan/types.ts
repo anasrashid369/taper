@@ -1,5 +1,6 @@
 import type { DayKey } from '../domain/dates';
 import type { Goal } from '../domain/goals';
+import type { Measurement } from '../domain/measurements';
 import type {
   Deload, ExerciseInfo, FoodDay, FormSetSummary, MuscleGroup, PostureCheck, Session, SleepLog, Targets, WeightLog,
 } from '../domain/types';
@@ -8,10 +9,22 @@ export type Severity = 'act' | 'watch' | 'good';
 
 /** Something the user can do with one tap. The app decides how to carry it out. */
 export type PlanAction =
-  | { type: 'adjustCalories'; deltaKcal: number; deltaCarbsG: number }
+  | {
+    type: 'adjustCalories';
+    deltaKcal: number;
+    deltaCarbsG: number;
+    /** Days before the same advice may return (default 14). */
+    recheckInDays?: number;
+    /** A one-off change, such as the 5 kg step: once applied, the advice never returns. */
+    once?: boolean;
+  }
   | { type: 'startDeload'; days: number }
   | { type: 'endDeload' }
-  | { type: 'navigate'; to: 'food' | 'train' | 'coach' | 'posture' };
+  | { type: 'setPhase'; phase: number }
+  | { type: 'navigate'; to: 'food' | 'train' | 'coach' | 'posture' | 'measure' | 'eat' };
+
+/** Screens an advice card can link to. */
+export type NavTarget = Extract<PlanAction, { type: 'navigate' }>['to'];
 
 export interface Advice {
   /** Stable id: used for snoozing and analytics. */
@@ -65,12 +78,26 @@ export interface PlanThresholds {
   taperGain: number;
   /** Days a dismissed piece of advice stays quiet. */
   snoozeDays: number;
+  /** Lean bulk: weeks between the two weight averages that are compared. */
+  bulkWindowWeeks: number;
+  /** Lean bulk: weekly gain (kg) that is probably fat once the first two months are over. */
+  bulkFastKg: number;
+  /** Lean bulk: every this many kg gained, calories go up once. */
+  bulkMilestoneKg: number;
+  /** Waist growth (cm) under which tape changes count as noise. */
+  waistMarginCm: number;
+  /** Weeks of no gain on target intake before suggesting a doctor's check. */
+  noGainWeeks: number;
 }
 
 export interface PlanContext {
   today: DayKey;
   /** What the user is training for: sets the calorie direction and the healthy rate of weight change. */
   goal: Goal;
+  /** Weight at onboarding, for milestone checks; null if unknown. */
+  startWeightKg: number | null;
+  /** Monthly tape checks, any order. */
+  measurements: readonly Measurement[];
   /** First programme day; null if the user has not set one. */
   startDate: DayKey | null;
   /** 1, 2 or 3 as in the plan. */
