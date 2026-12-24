@@ -30,7 +30,9 @@ export default defineConfig({
   webServer: {
     // A throwaway database per run, so tests never touch your dev data.
     command: `npx next start -p ${PORT}`,
-    url: `http://localhost:${PORT}`,
+    // Wait for the database, not just the server: the landing page is static and answers long before
+    // the embedded database has opened, and demos started in that window could stall.
+    url: `http://localhost:${PORT}/api/health`,
     reuseExistingServer: false,
     timeout: 120_000,
     env: { AUTH_RATE_LIMIT: 'off', PGLITE_DIR: `.data/e2e-${Date.now()}`, BETTER_AUTH_URL: `http://localhost:${PORT}`, BETTER_AUTH_SECRET: 'e2e-secret-e2e-secret-e2e-secret-e2e' },

@@ -11,6 +11,7 @@ export default defineConfig({
   test: {
     include: ['test/**/*.test.ts', 'src/**/*.test.ts'],
     testTimeout: 20_000,
-    hookTimeout: 30_000,
+    // Each server test file starts its own embedded Postgres; on a slow laptop running files in parallel, that alone can take 30 s.
+    hookTimeout: 90_000,
   },
 });

@@ -1,5 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
+// Each test opens the demo and walks several pages; with three browsers sharing one server, 30 s is too tight.
+test.describe.configure({ timeout: 60_000 });
+
 async function openDemo(page: Page) {
   await page.goto('/');
   await page.getByRole('button', { name: 'Try the demo' }).first().click();
