@@ -12,6 +12,11 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Third-party MediaPipe runtime copied in by `npm run camera:setup` (git-ignored).
+    "public/mediapipe/**",
+    // Test output.
+    "test-results/**",
+    "playwright-report/**",
   ]),
 ]);
 

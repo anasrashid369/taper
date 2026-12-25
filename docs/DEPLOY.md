@@ -1,0 +1,48 @@
+# Deployment checklist
+
+For the public demo. The plan is Vercel for the app and Neon for Postgres. No deployment has been tried from this branch yet, so treat every step as unverified until it has been done once.
+
+## Before the first deploy
+
+1. **Database.** Create a Neon Postgres database and copy its pooled connection string.
+   - The embedded PGlite database writes to `apps/web/.data/`, which does not persist on Vercel. Production must set `DATABASE_URL`.
+2. **Migrations.** The app does not migrate Postgres on start. PGlite migrates itself; Postgres does not. Run this from your machine:
+   ```bash
+   cd apps/web
+   DATABASE_URL="postgres://…" npx drizzle-kit migrate   # PowerShell: $env:DATABASE_URL="…"; npx drizzle-kit migrate
+   ```
+   Run it again after every merge that adds a file under `apps/web/drizzle/`.
+3. **Vercel project.** Import the GitHub repo and set the root directory to `apps/web`. Vercel should detect Next.js; check that the install runs at the monorepo root so `@taper/core` resolves.
+4. **Environment variables** (Production and Preview):
+
+   | Name | Value |
+   |---|---|
+   | `DATABASE_URL` | Neon connection string (`?sslmode=require`) |
+   | `BETTER_AUTH_SECRET` | 32+ random characters, new for production. The app refuses to start in production without it. |
+   | `BETTER_AUTH_URL` | The public URL, such as `https://taper.vercel.app` |
+   | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional. Without them Google sign-in is hidden. Redirect URI: `<BETTER_AUTH_URL>/api/auth/callback/google` |
+   | `CAMERA_COACH` | **Leave unset** (defaults to off). The camera counter stays off in the public deployment. |
+   | `VISION_PROVIDER` | Leave unset (`none`). Nothing reads it yet. |
+
+   Do not set `AUTH_RATE_LIMIT=off`. Only the browser tests use it.
+5. **Branch.** Merge the reviewed branches into `main` first. CI runs lint, types, unit tests and browser tests on pull requests.
+
+## After deploying
+
+- [ ] The landing page loads, and "Try the demo" reaches Today with sample data.
+- [ ] Create an email account, sign out, sign in again.
+- [ ] Log a weight, a food (`/food`) and a set (`/train`). Each shows on Today after a reload.
+- [ ] `/train` on a squat day shows **no** "Count with camera" button, so the camera is off.
+- [ ] Open `/mediapipe/wasm/vision_wasm_internal.wasm`: it should 404, because the runtime is not deployed.
+- [ ] Response headers include `X-Content-Type-Options: nosniff`, `Referrer-Policy` and `Permissions-Policy` (set in `next.config.ts`).
+- [ ] `/api/health` answers.
+- [ ] The repo has no `private/`, `.env.local`, `.data/` or model files. `git ls-files | findstr /i "private .env.local .data mediapipe"` should print nothing.
+
+## Known gaps
+
+- **No Content-Security-Policy yet.** Next.js inline scripts and the MediaPipe WebAssembly runtime need a tested policy (nonces, `wasm-unsafe-eval`). That is worth doing before inviting real users.
+- **Auth hardening, waiting for a decision** (auth changes need approval first):
+  - Server Actions check their input before checking you are signed in. A signed-out caller can see field errors, but no data.
+  - The development fallback for `BETTER_AUTH_SECRET` is refused only when `NODE_ENV=production`. A preview server running in another mode would sign sessions with a public string. On Vercel, previews run in production mode, but set the secret for Preview anyway.
+- **No error monitoring or log drain** is set up.
+- **Neon free tier:** the database sleeps when idle, so the first request after a pause is slow. Not measured.

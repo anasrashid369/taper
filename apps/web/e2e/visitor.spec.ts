@@ -27,6 +27,16 @@ test.describe('a first-time visitor', () => {
     await expect(page.getByRole('heading', { name: 'Honest limits' })).toBeVisible();
   });
 
+  test('pages are sent with the basic security headers', async ({ page }) => {
+    const res = (await page.goto('/'))!;
+    const h = res.headers();
+    expect(h['x-content-type-options']).toBe('nosniff');
+    expect(h['x-frame-options']).toBe('DENY');
+    expect(h['content-security-policy']).toContain("frame-ancestors 'none'");
+    expect(h['referrer-policy']).toBe('strict-origin-when-cross-origin');
+    expect(h['permissions-policy']).toContain('camera=(self)');
+  });
+
   test('can drag the weekly change and see the real advice and target change', async ({ page }) => {
     await page.goto('/');
     const preview = page.getByRole('region', { name: 'Try the coach' });

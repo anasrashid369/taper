@@ -42,8 +42,8 @@ const BUILT: Partial<Record<NavTarget, string>> = { measure: '/progress', eat: '
 const COMING: Record<NavTarget, string> = {
   train: '',
   food: '',
-  coach: 'Camera form checks are coming next.',
-  posture: 'Camera posture checks are coming next.',
+  coach: 'Camera form checks are not built yet.',
+  posture: 'Camera posture checks are not built yet.',
   measure: '',
   eat: '',
 };

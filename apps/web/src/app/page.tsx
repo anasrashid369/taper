@@ -157,8 +157,8 @@ function Goals() {
 }
 
 const NEXT = [
-  ['Camera form coaching', 'Rep counting and form cues from your phone’s camera, and a replay of each set.'],
-  ['Photo meal logging', 'Take a photo of your plate, check the guess, then log it.'],
+  ['Experimental', 'Camera form coaching', 'A squat rep counter that runs on your phone is built but switched off here: it has only been tested on public videos, not on real phone use. Form cues wait for test videos we are allowed to use.'],
+  ['On hold', 'Photo meal logging', 'Waiting for a food photo dataset with a clear licence. Until then, search for the food instead.'],
 ] as const;
 
 function ComingNext() {
@@ -169,12 +169,12 @@ function ComingNext() {
           <h2 id="next" className="display text-3xl sm:text-4xl">
             Coming next
           </h2>
-          <p className="mt-4 text-muted">Not built yet. These are the next things on the list; nothing above depends on them.</p>
+          <p className="mt-4 text-muted">Not in this demo. Nothing above depends on them.</p>
         </div>
         <ul className="divide-y divide-rule border-y border-rule">
-          {NEXT.map(([title, body]) => (
+          {NEXT.map(([status, title, body]) => (
             <li key={title} className="flex flex-col gap-2 py-5 sm:flex-row sm:items-baseline sm:gap-6">
-              <span className="w-fit shrink-0 rounded-full border border-rule-strong/60 px-2.5 py-0.5 text-xs text-muted">Planned</span>
+              <span className="w-fit shrink-0 rounded-full border border-rule-strong/60 px-2.5 py-0.5 text-xs text-muted">{status}</span>
               <span>
                 <span className="font-semibold">{title}.</span> <span className="text-muted">{body}</span>
               </span>
