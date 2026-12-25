@@ -4,6 +4,7 @@ import { Suspense } from 'react';
 import { currentProgram, plannedDay, PROGRAMS } from '@taper/core';
 import { ButtonLink } from '@/components/ui/button';
 import { Disclosure } from '@/components/ui/disclosure';
+import { env } from '@/server/env';
 import { requireContext } from '@/server/session';
 import { ExerciseCard } from './exercise-card';
 import { FinishButton } from './finish-button';
@@ -12,6 +13,9 @@ import { setCount } from './workout-fields';
 import { buildSheet, doneCount } from './workout-model';
 
 export const metadata: Metadata = { title: 'Workout' };
+
+/** Exercises the experimental camera counter knows: the goblet squat (phase 1) and the barbell squat. */
+const CAMERA_EXERCISES = new Set(['goblet', 'squat']);
 
 export default function WorkoutPage({ searchParams }: { searchParams: Promise<{ day?: string | string[] }> }) {
   return (
@@ -82,7 +86,7 @@ async function Workout({ searchParams }: { searchParams: Promise<{ day?: string 
 
         <div className="mt-8 space-y-4">
           {sheet.map((ex) => (
-            <ExerciseCard key={ex.exerciseId} dayId={dayId} ex={ex} />
+            <ExerciseCard key={ex.exerciseId} dayId={dayId} ex={ex} camera={env.cameraCoach && CAMERA_EXERCISES.has(ex.exerciseId)} />
           ))}
         </div>
       </div>

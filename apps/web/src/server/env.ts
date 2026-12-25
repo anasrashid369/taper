@@ -13,6 +13,8 @@ const schema = z.object({
   VISION_API_KEY: z.string().optional(),
   VISION_MODEL: z.string().optional(),
   VISION_BASE_URL: z.string().url().optional(),
+  /** Experimental camera rep counter. Off unless set to "on"; keep it off in the public deployment. */
+  CAMERA_COACH: z.enum(['on', 'off']).default('off'),
 });
 
 const parsed = schema.parse(process.env);
@@ -25,4 +27,5 @@ export const env = {
   ...parsed,
   BETTER_AUTH_SECRET: parsed.BETTER_AUTH_SECRET ?? 'dev-only-secret-do-not-use-in-production-0000',
   googleEnabled: Boolean(parsed.GOOGLE_CLIENT_ID && parsed.GOOGLE_CLIENT_SECRET),
+  cameraCoach: parsed.CAMERA_COACH === 'on',
 };

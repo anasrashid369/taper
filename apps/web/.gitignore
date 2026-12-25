@@ -36,6 +36,9 @@ yarn-error.log*
 # vercel
 .vercel
 
+# camera counter runtime and model, fetched by `npm run camera:setup` (never committed)
+/public/mediapipe/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

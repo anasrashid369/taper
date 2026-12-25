@@ -68,3 +68,12 @@ test('a rest day offers every training day, and an unknown day falls back', asyn
     await expect(page.getByText('Log a different day')).toBeVisible();
   }
 });
+
+test('the experimental camera counter is off unless switched on', async ({ page }) => {
+  await openDemo(page);
+  // Lower 1 has the goblet squat, the one phase 1 lift the counter knows. CAMERA_COACH is not set in tests,
+  // as in the public deployment, so the button must not be there.
+  await page.goto('/train?day=l1');
+  await expect(page.getByRole('region', { name: 'Goblet squat' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Count with camera/ })).toHaveCount(0);
+});

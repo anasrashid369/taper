@@ -13,10 +13,12 @@
     "test:e2e": "playwright test",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "camera:setup": "node scripts/setup-camera.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",
+    "@mediapipe/tasks-vision": "^1.5.0",
     "@taper/core": "*",
     "better-auth": "^1.7.31",
     "drizzle-orm": "^0.45.4",
