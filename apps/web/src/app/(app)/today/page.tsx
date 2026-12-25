@@ -3,11 +3,13 @@ import { Suspense } from 'react';
 import { addDays, averageWeight, currentProgram, EXERCISE_BY_ID, nextMeal, plannedDay, PROGRAMS, recipeMacros, signedChange, sumMacros } from '@taper/core';
 import Link from 'next/link';
 import { CountUp } from '@/components/motion/count-up';
+import { ButtonLink } from '@/components/ui/button';
 import { Meter, Stat } from '@/components/ui/card';
 import { Disclosure } from '@/components/ui/disclosure';
 import { timeIn } from '@/server/clock';
 import { requireContext } from '@/server/session';
 import { ShakeButton } from '../plan/eat/shake-button';
+import { setCount } from '../train/workout-fields';
 import { logSleep, logWeight } from './actions';
 import { LogSheet } from './log-sheet';
 import { QuickLog } from './quick-log';
@@ -29,12 +31,19 @@ export default function TodayPage() {
 
 async function Today() {
   const { user, profile, services, today } = await requireContext();
-  const [{ advice, context }, entries] = await Promise.all([services.plan.reviewWithContext(user.id, today), services.repos.food.entries(user.id, today)]);
+  const [{ advice, context }, entries, recent] = await Promise.all([
+    services.plan.reviewWithContext(user.id, today),
+    services.repos.food.entries(user.id, today),
+    services.repos.workouts.recent(user.id, 5),
+  ]);
   const { actionable, onTrack } = splitReview(advice);
   const items = actionable.map((a) => ({ advice: a, evidence: evidenceFor(a, context) }));
 
   const program = currentProgram(PROGRAMS, profile.startDate, today, profile.programOverride);
   const session = plannedDay(program, today);
+  const logged = recent.find((w) => w.date === today) ?? null;
+  const loggedSets = logged ? logged.sets.filter((s) => s.done && s.reps > 0).length : 0;
+  const workoutHref = logged?.dayId && logged.dayId !== session?.id ? `/train?day=${logged.dayId}` : '/train';
   const eaten = sumMacros(entries);
   const weights = context.weights;
   const todayWeight = weights.find((w) => w.date === today)?.kg;
@@ -150,11 +159,20 @@ async function Today() {
                   ))}
                 </ol>
               </Disclosure>
-              <p className="mt-3 text-sm text-muted">Workout logging is coming next.</p>
             </>
           ) : (
             <p className="mt-1 text-muted">Recovery is when muscle is built. Eat your target and get to bed on time.</p>
           )}
+          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <ButtonLink href={workoutHref} variant={session && !logged?.endedAt ? 'primary' : 'secondary'}>
+              {logged ? (logged.endedAt ? 'See the workout' : 'Continue the workout') : session ? 'Log this workout' : 'Log a workout anyway'}
+            </ButtonLink>
+            {logged && (
+              <span className="text-sm text-muted">
+                {logged.endedAt ? `Finished: ${setCount(loggedSets)} logged.` : `In progress: ${setCount(loggedSets)} saved.`}
+              </span>
+            )}
+          </div>
       </section>
 
       <LogSheet>{quickLog('sheet')}</LogSheet>

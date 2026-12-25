@@ -38,9 +38,9 @@ const TONE: Record<Advice['severity'], { label: string; dot: string }> = {
 };
 
 /** Screens that exist. Anything else gets a plain note instead of a link to a page that is not built yet. */
-const BUILT: Partial<Record<NavTarget, string>> = { measure: '/progress', eat: '/plan/eat' };
+const BUILT: Partial<Record<NavTarget, string>> = { measure: '/progress', eat: '/plan/eat', train: '/train' };
 const COMING: Record<NavTarget, string> = {
-  train: 'Workout logging is coming next.',
+  train: '',
   food: 'Food logging is coming next.',
   coach: 'Camera form checks are coming next.',
   posture: 'Camera posture checks are coming next.',

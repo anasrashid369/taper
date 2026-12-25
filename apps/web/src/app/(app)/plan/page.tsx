@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
+import Link from 'next/link';
 import { addDays, averageWeight, BULK_PHASES, currentProgram, GOAL_INFO, monthsBetween, phaseOneMarkerStatus, PROGRAMS } from '@taper/core';
 import { Meter, Stat } from '@/components/ui/card';
 import { Disclosure } from '@/components/ui/disclosure';
@@ -127,7 +128,10 @@ async function Overview() {
               ))}
             </ul>
             <p className="mt-5 border-t border-rule pt-4 text-sm text-muted">
-              {markers.filter((m) => m.met).length} of {markers.length} reached. They tick off from your logged sessions; workout logging is coming next.
+              {markers.filter((m) => m.met).length} of {markers.length} reached. They tick off from the workouts you finish.{' '}
+              <Link href="/train" className="font-medium text-teal underline underline-offset-4">
+                Log a workout
+              </Link>
             </p>
           </section>
         ) : (

@@ -159,7 +159,6 @@ function Goals() {
 const NEXT = [
   ['Camera form coaching', 'Rep counting and form cues from your phone’s camera, and a replay of each set.'],
   ['Photo meal logging', 'Take a photo of your plate, check the guess, then log it.'],
-  ['Workout logging', 'Log your sets and get the weight to use next session.'],
 ] as const;
 
 function ComingNext() {
