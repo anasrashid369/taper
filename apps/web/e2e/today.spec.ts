@@ -315,6 +315,34 @@ test.describe('quick taps', () => {
     await expect(page.getByRole('status').filter({ hasText: /Target raised|Hidden for a week/ })).toHaveCount(1);
   });
 
+  test('a saved suggestion still on screen ignores taps until the list updates', async ({ page }) => {
+    await openDemo(page);
+    const before = await actionCount(page);
+    // Hold back the second save. React commits the refreshed list only once every save has finished,
+    // so the first suggestion stays on screen, saved, for the whole delay.
+    const posts: string[] = [];
+    await page.route('**/today', async (route) => {
+      if (route.request().method() !== 'POST' || !route.request().headers()['next-action']) return route.fallback();
+      posts.push(route.request().postData() ?? '');
+      if (posts.length === 2) await new Promise((r) => setTimeout(r, 2500));
+      return route.fallback();
+    });
+
+    await items(page).nth(1).getByRole('button', { expanded: false }).click();
+    await review(page).getByRole('button', { name: RAISE }).click();
+    await items(page).nth(1).getByRole('button', { name: 'Not now' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Target raised by 150 kcal' })).toBeVisible(); // the first save is done
+    await expect(items(page)).toHaveCount(before); // and its suggestion is still on screen
+    // Tap where its "Not now" is, as a finger would: click() would wait for the button to stop being aria-disabled.
+    const box = (await items(page).first().getByRole('button', { name: 'Not now' }).boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+
+    await expect(items(page)).toHaveCount(before - 2);
+    await page.waitForTimeout(1000);
+    expect(posts).toHaveLength(2);
+    await expect(page.getByRole('status').filter({ hasText: 'Hidden for a week.' })).toHaveCount(1);
+  });
+
   test('quick taps on different suggestions all count', async ({ page }) => {
     await openDemo(page);
     const before = await actionCount(page);

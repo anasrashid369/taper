@@ -2,10 +2,6 @@
 
 Known gaps, deliberately not built yet. Newest first.
 
-## Today
-
-- **Second tap can hide the next suggestion.** On the phone layout, a second tap on "Raise target" while it saves sometimes lands on the next suggestion's "Not now" (the e2e test `quick taps › a second tap on the same spot` failed 1 run in 6 on 25 Dec 2026). The tap guard in `today/review.tsx` should block it; it does not always.
-
 ## Workouts
 
 - **Exercise swaps.** Let a lifter swap an exercise for one of its listed alternatives on the day (for example goblet squat to barbell squat). Phase 1 plans the goblet squat, so the "Squat 80 kg for 5" marker cannot be reached by logging until this exists.
@@ -16,3 +12,7 @@ Known gaps, deliberately not built yet. Newest first.
 
 - **Real phone use.** Accuracy is only measured on public videos (see the step 2 report). It has not been tested on phones or on lifters filming themselves.
 - **More lifts.** Only the goblet squat and barbell squat are wired up.
+
+## Camera form warnings (not built)
+
+- **Knees caving in (front view).** Skipped in step 3 for lack of test videos we may use. A warning needs labelled clips of both the fault and good form from several people. Free sources (Wikimedia Commons, the CC BY 4.0 MV7-FIT set on Mendeley Data) have good-form squats but no labelled knees-caving reps. The one dataset that has them, REHAB26-ViewAngles (Zenodo record 23018128, physiotherapist-labelled), is licensed "for academic or non-profit organizations and for non-commercial research use only", which a personal portfolio project does not clearly meet, so it was not used. Revisit if a suitably licensed labelled set appears.

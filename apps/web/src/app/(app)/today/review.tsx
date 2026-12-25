@@ -1,5 +1,5 @@
 'use client';
-import { useOptimistic, useRef, useState, useTransition, type ReactNode } from 'react';
+import { useEffect, useOptimistic, useRef, useState, useTransition, type ReactNode } from 'react';
 import { LazyMotion, MotionConfig } from 'motion/react';
 import * as m from 'motion/react-m';
 import type { Advice, NavTarget } from '@taper/core';
@@ -69,8 +69,18 @@ export function TodayReview({
   const [saving, markSaving] = useOptimistic<Record<string, Kind>, [string, Kind]>({}, (s, [id, kind]) => ({ ...s, [id]: kind }));
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
   const inFlight = useRef(new Set<string>());
+  /**
+   * Saved, but the refreshed list has not rendered yet. React commits it some time after the save
+   * returns (later still if another save started meanwhile), and until then the suggestion is still
+   * on screen, marked as saving: it must keep ignoring clicks. Released once new items render.
+   */
+  const awaitingList = useRef(new Set<string>());
   const heading = useRef<HTMLHeadingElement>(null);
 
+  useEffect(() => {
+    for (const id of awaitingList.current) inFlight.current.delete(id);
+    awaitingList.current.clear();
+  }, [items]);
 
   const toggle = (id: string) =>
     setExpanded((s) => {
@@ -99,6 +109,7 @@ export function TodayReview({
     inFlight.current.add(id);
     start(async () => {
       markSaving([id, kind]);
+      let saved = false;
       try {
         let r: Awaited<ReturnType<typeof actOnAdvice>>;
         try {
@@ -124,8 +135,11 @@ export function TodayReview({
         if (document.activeElement?.closest(`[data-advice="${id}"]`)) heading.current?.focus({ preventScroll: true });
         const token = r.data?.undo;
         const toastId: number = toast.push(r.message ?? 'Done.', 'good', token ? { action: { label: 'Undo', run: () => undo(toastId, token) } } : undefined);
+        saved = true;
       } finally {
-        inFlight.current.delete(id);
+        // A failed save leaves the suggestion in place, ready to try again at once.
+        if (saved) awaitingList.current.add(id);
+        else inFlight.current.delete(id);
       }
     });
   };
