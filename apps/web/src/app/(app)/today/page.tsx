@@ -106,6 +106,9 @@ async function Today() {
             </h3>
           </div>
           <Meter value={eaten.protein} max={profile.protein} label="Protein eaten against target" />
+          <ButtonLink href="/food" variant="secondary" size="sm" className="mt-4">
+            Log food
+          </ButtonLink>
           {meal && (
             <div className="mt-5 border-t border-rule pt-4">
               <p className="text-sm text-muted">

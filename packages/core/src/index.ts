@@ -27,3 +27,5 @@ export * from './data/programs';
 export * from './data/foods';
 export * from './util/format';
 export * from './coach/squat-counter';
+export * from './food/types';
+export * from './food/search';
