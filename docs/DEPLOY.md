@@ -25,7 +25,19 @@ For the public demo. The plan is Vercel for the app and Neon for Postgres. No de
    | `VISION_PROVIDER` | Leave unset (`none`). Nothing reads it yet. |
 
    Do not set `AUTH_RATE_LIMIT=off`. Only the browser tests use it.
-5. **Branch.** Merge the reviewed branches into `main` first. CI runs lint, types, unit tests and browser tests on pull requests.
+5. **Node version.** Set Vercel's Node.js version to 20 or newer. The repo requires `>=20`.
+6. **Branch.** Merge the reviewed branches into `main` first. CI runs lint, types, unit tests and browser tests on pull requests.
+7. **Features that stay off.** These must not be enabled in the public deployment until they are tested:
+
+   | Feature | State |
+   |---|---|
+   | Camera rep counter | Built. Stays off while `CAMERA_COACH` is unset. |
+   | Camera form warnings | Not built. |
+   | Exercise recognition | Not built. |
+   | Posture check | Not built. |
+   | Meal photo logging | Not built; see `LATER.md`. |
+
+   Nothing needs to be switched off by hand.
 
 ## After deploying
 
@@ -36,7 +48,15 @@ For the public demo. The plan is Vercel for the app and Neon for Postgres. No de
 - [ ] Open `/mediapipe/wasm/vision_wasm_internal.wasm`: it should 404, because the runtime is not deployed.
 - [ ] Response headers include `X-Content-Type-Options: nosniff`, `Referrer-Policy` and `Permissions-Policy` (set in `next.config.ts`).
 - [ ] `/api/health` answers.
+- [ ] If Google sign-in is configured: sign in with Google once, and check you land back on the app.
+- [ ] On Today, a suggestion that points to camera form or posture checks shows "…not built yet." in place of a link.
 - [ ] The repo has no `private/`, `.env.local`, `.data/` or model files. `git ls-files | findstr /i "private .env.local .data mediapipe"` should print nothing.
+
+## If something goes wrong
+
+- **Bad deploy.** Promote the previous deployment in Vercel; Vercel calls this Instant Rollback. That rolls back the code only. A migration that has already run stays in the database, so migrations should only add things.
+- **Leaked secret.** Set a new `BETTER_AUTH_SECRET` in Vercel and redeploy. Everyone is signed out. For a leaked `DATABASE_URL`, reset the database password in Neon, then update the variable.
+- **Never commit secrets.** `.env.local` is ignored by git. Keep production values only in Vercel.
 
 ## Known gaps
 
