@@ -94,6 +94,6 @@ describe('forwardHeadAngle', () => {
     expect(forwardHeadAngle(flipped, 1)).toEqual({ ok: false, reason: 'not-upright' });
     // Lying on the side: shoulder and hip level.
     const lying = sideOn(15).map((q) => ({ ...q, x: q.y, y: q.x }));
-    expect(forwardHeadAngle(lying, 1)).toMatchObject({ ok: false });
+    expect(forwardHeadAngle(lying, 1)).toEqual({ ok: false, reason: 'not-upright' });
   });
 });

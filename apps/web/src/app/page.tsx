@@ -157,8 +157,8 @@ function Goals() {
 }
 
 const NEXT = [
-  ['Experimental', 'Camera form coaching', 'A squat rep counter that runs on your phone is built but switched off here: it has only been tested on public videos, not on real phone use. Form cues wait for test videos we are allowed to use.'],
-  ['On hold', 'Photo meal logging', 'Waiting for a food photo dataset with a clear licence. Until then, search for the food instead.'],
+  ['Experimental', 'Camera form coaching', 'A rep counter, exercise recognition, a few form checks and a side-view posture angle run in the browser, but they are switched off here. They were tested only on public videos, never on real phone use, and some form checks have no accuracy test at all.'],
+  ['Experimental', 'Photo meal logging', 'A camera that suggests the dish from a photo, on your device, is built but switched off here: its speed on phones has not been measured. Until then, search for the food instead.'],
 ] as const;
 
 function ComingNext() {

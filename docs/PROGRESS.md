@@ -14,8 +14,8 @@ Working notes for the camera build approved on 26 December 2026, kept so the wor
 
 | Item | Licence (checked on the source page) | Size | State |
 |---|---|---|---|
-| MV7-FIT, Mendeley `kgbb3yn47p` v3, "Dataset Subject-wise.zip" | CC BY 4.0 | 3.1 GB zip; only the squat, push-up, curl and back clips taken (588 clips, 1.7 GB) | done; body points extracted (one MyDeadlift file empty, disclosed) |
-| MyDeadlift, Mendeley `w5prmmxyt9` v1, 191 side-view videos plus the keypoints CSV | CC BY 4.0 | 127 MB | done; body points extracted |
+| MV7-FIT, Mendeley `kgbb3yn47p` v3, "Dataset Subject-wise.zip" | CC BY 4.0 | 3.1 GB zip; only the squat, push-up, curl and back clips taken (588 clips, 1.7 GB) | done; body points extracted |
+| MyDeadlift, Mendeley `w5prmmxyt9` v1, 191 side-view videos plus the keypoints CSV | CC BY 4.0 | 127 MB | done; body points extracted (one file, GB_S01_R01, came out empty; disclosed) |
 | Non-standard Squat Posture Detection, Zenodo 18859797, three zips of body points | CC BY 4.0 | 42 MB (174 MB unzipped) | done |
 | SigLIP 2 base (patch16, 224 px): Google's model as converted by onnx-community to ONNX | Apache-2.0, both repos | ~1.7 GB of the files | done; the 4-bit vision model (63 MB) is used in the app |
 
@@ -42,4 +42,4 @@ Working notes for the camera build approved on 26 December 2026, kept so the wor
 
 - commons.wikimedia.org is blocked on this network. Commons metadata is reachable through `api.wikimedia.org` and the en.wikipedia API.
 
-- **Polish (7):** In MV7-FIT, 7 of 300 curl and squat clips have the hips above the shoulders in most frames, and several clips start with the person bent over. The cause (bending to pick up the weight, detection errors or rotated video) is not verified. The exercise recognizer was trained on these frames as they are; it was not retrained. Posture shows the angle only, and the spread seen here (up to 43 degrees between frames within one second of one clip) is why it makes no rating.
+- **Polish (7):** The posture smoke check's script and output are in `D:	aper-eval-dataesults-posture-smoke.txt`. In MV7-FIT, 7 of 300 curl and squat clips have the hips above the shoulders in most frames, and several clips start with the person bent over. The cause (bending to pick up the weight, detection errors or rotated video) is not verified. The exercise recognizer was trained on these frames as they are; it was not retrained. Posture shows the angle only, and the spread seen here (up to 43 degrees between frames within one second of one clip) is why it makes no rating.
