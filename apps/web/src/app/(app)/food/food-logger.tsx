@@ -1,7 +1,7 @@
 'use client';
 import { macrosForGrams, resolvePortion, searchFoods, type TableFood } from '@taper/core';
 import { FOOD_TABLE } from '@taper/core/food-table';
-import { useActionState, useDeferredValue, useEffect, useId, useRef, useState } from 'react';
+import { lazy, Suspense, useActionState, useDeferredValue, useEffect, useId, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Field, Input, inputClass } from '@/components/ui/field';
 import { useToastApi } from '@/components/ui/toast';
@@ -10,10 +10,14 @@ import type { ActionResult } from '@/server/actions/safe-action';
 import { logTableFood } from './actions';
 import { SLOTS } from './slots';
 
+/** Experimental, behind MEAL_CAMERA; only downloaded when opened. */
+const MealCamera = lazy(() => import('./meal-camera'));
+
 const n = (v: number) => Math.round(v).toLocaleString('en-US');
 
 /** Search the sourced table, pick a serving, add it. Nutrition shown here is a preview; the server works it out again. */
-export function FoodLogger({ defaultSlot }: { defaultSlot: string }) {
+export function FoodLogger({ defaultSlot, mealCamera = false }: { defaultSlot: string; mealCamera?: boolean }) {
+  const [camera, setCamera] = useState(false);
   const [query, setQuery] = useState('');
   const deferred = useDeferredValue(query);
   const [food, setFood] = useState<TableFood | null>(null);
@@ -22,13 +26,13 @@ export function FoodLogger({ defaultSlot }: { defaultSlot: string }) {
   const search = useRef<HTMLInputElement>(null);
   const toast = useToastApi();
 
-  // The search box only exists again once the picker has gone: focus it after that render.
+  // The search box only exists again once the picker or the camera has gone: focus it after that render.
   const refocus = useRef(false);
   useEffect(() => {
-    if (food || !refocus.current) return;
+    if (food || camera || !refocus.current) return;
     refocus.current = false;
     search.current?.focus();
-  }, [food]);
+  }, [food, camera]);
 
   const done = (message?: string) => {
     if (message) toast.push(message, 'good');
@@ -44,6 +48,19 @@ export function FoodLogger({ defaultSlot }: { defaultSlot: string }) {
       </h2>
       {food ? (
         <Picker key={food.id} food={food} defaultSlot={defaultSlot} onCancel={() => done()} onAdded={done} />
+      ) : camera ? (
+        <Suspense fallback={<p className="mt-3 text-sm text-muted">Loading the meal camera…</p>}>
+          <MealCamera
+            onPick={(f) => {
+              setCamera(false);
+              setFood(f);
+            }}
+            onClose={() => {
+              setCamera(false);
+              refocus.current = true;
+            }}
+          />
+        </Suspense>
       ) : (
         <div className="mt-3">
           <label htmlFor={searchId} className="block text-sm font-medium">
@@ -60,6 +77,11 @@ export function FoodLogger({ defaultSlot }: { defaultSlot: string }) {
             className="mt-1.5"
             aria-describedby={`${searchId}-count`}
           />
+          {mealCamera && (
+            <button type="button" onClick={() => setCamera(true)} className="mt-2 text-sm font-medium underline">
+              Or guess from a photo (experimental)
+            </button>
+          )}
           <p id={`${searchId}-count`} className="sr-only" aria-live="polite">
             {deferred.trim() ? `${results.length} ${results.length === 1 ? 'food' : 'foods'} found` : ''}
           </p>

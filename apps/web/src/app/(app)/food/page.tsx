@@ -4,6 +4,7 @@ import { sumMacros } from '@taper/core';
 import { Meter } from '@/components/ui/card';
 import { Disclosure } from '@/components/ui/disclosure';
 import { timeIn } from '@/server/clock';
+import { env } from '@/server/env';
 import { requireContext } from '@/server/session';
 import { CustomFood } from './custom-food';
 import { FoodLogger } from './food-logger';
@@ -50,7 +51,7 @@ async function Food() {
           </p>
         </header>
 
-        <FoodLogger defaultSlot={defaultSlot} />
+        <FoodLogger defaultSlot={defaultSlot} mealCamera={env.mealCamera} />
 
         <Disclosure summary="Not in the list? Add your own food" className="rounded-card border border-rule px-4 sm:px-5">
           <div className="pb-5">

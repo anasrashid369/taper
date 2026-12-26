@@ -38,6 +38,8 @@ yarn-error.log*
 
 # camera counter runtime and model, fetched by `npm run camera:setup` (never committed)
 /public/mediapipe/
+/public/ort/
+/public/siglip2/
 
 # typescript
 *.tsbuildinfo

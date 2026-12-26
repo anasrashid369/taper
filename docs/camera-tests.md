@@ -116,3 +116,65 @@ All 10 "good morning" clips were also flagged as not reaching parallel, so for t
 - **Frame rate, and a second scoring of the test people:** MV7 clips are 15 frames a second and were read at every 3rd frame, so 5 a second. MyDeadlift was read at 30 a second. The first version sampled windows at 10 a second, so MV7 windows repeated frames while hinge windows and the live camera did not. That gave the model a way to tell the datasets apart. The code review caught it. Everything now samples at 5 a second, and the model was retrained and the held-out people scored again. The first run gave 96.3% right, 8.4% not sure and 98.4% right when sure (`D:\taper-eval-data\results-exercise-v1-10hz.txt`). The numbers above are from the second run.
 - **One empty file:** one MyDeadlift clip (GB_S01_R01, a training person) gave an empty body-point file, because the video was opened while it was still being written. It is missing from the hinge tuning above and from this training. The same fault hit one MV7 clip, which was extracted again.
 - **Fold fix:** the first training attempt failed before any test result was printed. With only 5 hinge people, one fold left no hinge person to train on. The folds were changed to be stratified by class, and the run was repeated.
+
+## Meal camera (zero-shot, no training)
+
+**What it does:**
+- A photo is shrunk to 224 × 224 in the browser.
+- The SigLIP 2 base image model (google/siglip2-base-patch16-224, Apache-2.0; the 4-bit ONNX conversion by onnx-community, also Apache-2.0) turns it into 768 numbers.
+- The app compares those with precomputed text embeddings of 51 dishes and shows the closest 3.
+- The user picks a dish, then the exact food from the sourced USDA table, then the serving. Calories come only from the table. If none of the 3 is right, the user searches instead.
+
+**Test photos:**
+- 229 photos from Wikimedia Commons in 21 dishes, from 164 uploaders, every one under an open licence. Most are CC BY-SA 4.0 (126); the rest are CC BY 2.0/2.5/3.0/4.0, CC BY-SA 2.0/3.0, CC0, public domain and GFDL 1.2.
+- Title, author, licence and uploader are recorded for each in `D:\taper-eval-data\meal-test\candidates\candidates.csv`. The photos stay on D: and are not in the repo.
+- Every photo was checked by eye (`labels.csv`): the dish had to be clearly the main subject, and when unsure the photo was left out. A subagent did the labelling; one sheet (banana) was rechecked by hand and agreed.
+- Porridge had no usable photos, so 30 of the 51 dishes have no test photos at all.
+
+**Results** (`D:\taper-eval-data\scripts\eval_meal.py`; ranked among all 51 dishes):
+
+| Model file | Size | Top-1 | Top-3 | Speed (one desktop CPU thread, Python, measured while another job used the CPU) |
+|---|---|---|---|---|
+| 4-bit (`vision_model_q4.onnx`), **used** | 63 MB | 85.2% | 98.7% | 1.5 s |
+| 8-bit (`vision_model_quantized.onnx`) | 95 MB | 51.1% | 71.2% | 1.2 s |
+| Full precision (`vision_model.onnx`) | 372 MB | 84.7% | 99.6% | 1.5 s |
+
+Per dish, 4-bit model (right in top 1 / in top 3, out of n):
+
+| Dish | n | Top-1 | Top-3 | Most often mistaken for |
+|---|---|---|---|---|
+| Banana | 6 | 6 | 6 | |
+| Biryani | 17 | 11 | 17 | pilaf (6) |
+| Chai | 9 | 5 | 7 | black tea (2) |
+| Chana | 14 | 13 | 14 | nuts (1) |
+| Dal | 16 | 16 | 16 | |
+| Boiled egg | 7 | 7 | 7 | |
+| Fried egg | 11 | 11 | 11 | |
+| Grapes | 3 | 3 | 3 | |
+| Guava | 7 | 4 | 7 | watermelon (2) |
+| Kebab | 13 | 12 | 13 | pakora (1) |
+| Milk | 13 | 12 | 13 | yoghurt (1) |
+| Naan | 14 | 9 | 14 | roti (3) |
+| Omelette | 9 | 8 | 9 | salad (1) |
+| Orange juice | 5 | 5 | 5 | |
+| Pakora | 14 | 14 | 14 | |
+| Palak paneer | 10 | 5 | 10 | spinach (4) |
+| Paratha | 18 | 14 | 18 | roti (4) |
+| Rajma | 6 | 6 | 6 | |
+| Roti | 15 | 13 | 15 | paratha (2) |
+| Samosa | 10 | 9 | 9 | puri (1) |
+| Watermelon | 12 | 12 | 12 | |
+
+**In the browser** (headless Chromium, ONNX Runtime Web 1.31.1, wasm, the same code path as the app; `D:\taper-eval-data\scripts\run_meal_bench.mjs`):
+- On 20 of the test photos the browser's top 1 matched Python's on 19, and its top 3 in the same order on 14. Both got 17 of 20 right.
+- **Speed on a desktop, idle:** loading the runtime and model from the local server took 2.4 s. Each photo took 3.7 s (median) on one thread. 4 threads gave 1.8 s, but that needs cross-origin isolation headers, which the app does not set.
+- **Download on first use:** about 78 MB (63 MB model plus 15 MB runtime), cached by the browser after that.
+
+**Verdict: kept, off by default.** About 4 seconds per photo on a desktop is usable for logging one meal. The 78 MB first download is large, and phone speed was not measured. The flag stays off in the public deployment. The end-to-end test with the flag on checks that the photo step sends no request.
+
+**Limits:**
+- 21 of the 51 dishes tested, some with very few photos (grapes 3, orange juice 5).
+- Commons photos may be in the model's own training data, which is web-scale; that would flatter these results. **Not verified.**
+- Commons photos are often well lit and posed, unlike quick phone shots of a plate.
+- The browser shrinks photos slightly differently from Python, which accounts for the small rank differences above.
+- No photo of a mixed plate with several dishes was tested as such.

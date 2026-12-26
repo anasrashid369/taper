@@ -15,6 +15,8 @@ const schema = z.object({
   VISION_BASE_URL: z.string().url().optional(),
   /** Experimental camera rep counter. Off unless set to "on"; keep it off in the public deployment. */
   CAMERA_COACH: z.enum(['on', 'off']).default('off'),
+  /** Experimental on-device meal camera. Off unless set to "on"; keep it off in the public deployment. */
+  MEAL_CAMERA: z.enum(['on', 'off']).default('off'),
 });
 
 const parsed = schema.parse(process.env);
@@ -28,4 +30,5 @@ export const env = {
   BETTER_AUTH_SECRET: parsed.BETTER_AUTH_SECRET ?? 'dev-only-secret-do-not-use-in-production-0000',
   googleEnabled: Boolean(parsed.GOOGLE_CLIENT_ID && parsed.GOOGLE_CLIENT_SECRET),
   cameraCoach: parsed.CAMERA_COACH === 'on',
+  mealCamera: parsed.MEAL_CAMERA === 'on',
 };
