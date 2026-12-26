@@ -86,25 +86,26 @@ All 10 "good morning" clips were also flagged as not reaching parallel, so for t
 - MyDeadlift (above) for the hinge: 191 side-view clips from 7 people.
 
 **Method** (`coach/exercise-features.ts`, `scripts/export-exercise-features.ts`, `scripts/train-exercise.py`):
-- **Features:** each 2-second window, sampled at 10 per second and stepped every 0.5 s, becomes 45 numbers. They are the mean, spread, minimum, maximum and range of 9 body signals: elbow, knee, hip and shoulder angles, torso tilt, wrist height against shoulder and hip, hip height, and body length across the image.
+- **Features:** each 2-second window, sampled at 5 per second (MV7-FIT's body points exist only at that rate, so every source and the live camera use it) and stepped every 0.5 s, becomes 45 numbers. They are the mean, spread, minimum, maximum and range of 9 body signals: elbow, knee, hip and shoulder angles, torso tilt, wrist height against shoulder and hip, hip height, and body length across the image.
 - **Model:** logistic regression with balanced class weights, written into the app as `coach/exercise-model.ts` (4 KB, no data inside).
-- **Split by person, fixed before training:** every 4th MV7 person (004, 008, 012, 016, 020, 024) and MyDeadlift S04 and S07 are test people. The other people choose the regularisation and the "not sure" threshold by 5-fold cross-validation, grouped by person and stratified by class. The threshold (0.75) is the lowest at which cross-validated accuracy on confident windows reached 95%.
+- **Split by person, fixed before training:** every 4th MV7 person (004, 008, 012, 016, 020, 024) and MyDeadlift S04 and S07 are test people. The other people choose the regularisation and the "not sure" threshold by 5-fold cross-validation, grouped by person and stratified by class. The threshold (0.78) is the lowest at which cross-validated accuracy on confident windows reached 95%.
 - **In the app:** the probabilities of the last 3 windows are averaged before the guess is shown.
 
-**Result on the 8 held-out people (used once):** 8,075 windows.
+**Result on the 8 held-out people** (single windows, before the app's 3-window averaging): 6,809 windows.
 
 | Class | Windows | Right (any confidence) | "Not sure" | Right when sure |
 |---|---|---|---|---|
-| Curl | 2,194 | 2,068 | 153 | 1,957 of 2,041 |
-| Hinge | 312 | 296 | 23 | 284 of 289 |
-| Push-up | 1,413 | 1,412 | 14 | 1,399 of 1,399 |
-| Row | 2,075 | 2,038 | 300 | 1,773 of 1,775 |
-| Squat | 2,081 | 1,964 | 186 | 1,865 of 1,895 |
+| Curl | 1,843 | 1,728 | 140 | 1,629 of 1,703 |
+| Hinge | 273 | 256 | 25 | 243 of 248 |
+| Push-up | 1,195 | 1,190 | 23 | 1,172 of 1,172 |
+| Row | 1,748 | 1,710 | 238 | 1,506 of 1,510 |
+| Squat | 1,750 | 1,652 | 169 | 1,562 of 1,581 |
 
-- **Overall:** 96.3% right (balanced 96.3%). "Not sure" on 8.4% of windows; 98.4% right when sure.
-- **By view, when sure:** front 99.7%, side 96.6%, diagonal 99.0%.
-- **By person, when sure:** 93.8% to 100%.
-- **Commonest mix-ups:** squat taken for curl (70 windows) and curl for squat (58).
+- **Overall:** 96.0% right (balanced 95.9%). "Not sure" on 8.7% of windows; 98.4% right when sure.
+- **By view, when sure:** front 99.7%, side 96.4%, diagonal 99.2%.
+- **By person, when sure:** 93.6% to 100%.
+- **Commonest mix-ups:** squat taken for curl (58 windows) and curl for squat (47).
+- **Not tested:** the app averages the last 3 windows before applying the "not sure" threshold, and that averaged behaviour was not measured.
 
 **Verdict: works on these datasets; real use is not tested.** It stays in the off-by-default camera lab. The user can correct a guess, and the correction is shown on screen only.
 
@@ -112,6 +113,6 @@ All 10 "good morning" clips were also flagged as not reaching parallel, so for t
 - **Overlapping windows:** neighbouring windows overlap, so 8,075 windows are not 8,075 independent tests. There are 8 test people.
 - **No rest or other movement in the data:** the clips hold only the exercises. Between sets, or for any other exercise, the model will still guess one of the five. "Not sure" catches some of this, but that is not tested.
 - **The hinge may be recognised by its dataset:** all hinge clips come from one dataset with one camera, side-on. The model may partly be telling MyDeadlift from MV7-FIT rather than recognising a hinge. It is labelled as a weak guess in the app.
-- **Frame rate:** MV7 clips are 15 frames a second and were read at every 3rd frame (5 a second). The windows then repeat frames to reach 10 a second, whereas the live camera gives real frames at that rate. The spread features may differ a little live.
+- **Frame rate, and a second scoring of the test people:** MV7 clips are 15 frames a second and were read at every 3rd frame, so 5 a second. MyDeadlift was read at 30 a second. The first version sampled windows at 10 a second, so MV7 windows repeated frames while hinge windows and the live camera did not. That gave the model a way to tell the datasets apart. The code review caught it. Everything now samples at 5 a second, and the model was retrained and the held-out people scored again. The first run gave 96.3% right, 8.4% not sure and 98.4% right when sure (`D:\taper-eval-data\results-exercise-v1-10hz.txt`). The numbers above are from the second run.
 - **One empty file:** one MyDeadlift clip (GB_S01_R01, a training person) gave an empty body-point file, because the video was opened while it was still being written. It is missing from the hinge tuning above and from this training. The same fault hit one MV7 clip, which was extracted again.
 - **Fold fix:** the first training attempt failed before any test result was printed. With only 5 hinge people, one fold left no hinge person to train on. The folds were changed to be stratified by class, and the run was repeated.

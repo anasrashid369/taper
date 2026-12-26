@@ -10,7 +10,12 @@ import type { PosePoint } from './squat-counter';
 export const FEATURE_SETTINGS = {
   /** Window length and sampling rate for the classifier. */
   windowSec: 2,
-  hz: 10,
+  /**
+   * 5 per second: MV7-FIT's body points exist only at 5 per second, so every source (MyDeadlift,
+   * the live camera) is sampled at that rate too. A higher rate would make one dataset look
+   * different from the others in the spread features.
+   */
+  hz: 5,
   minVisibility: 0.5,
   /** A window needs at least this share of usable frames. */
   minUsable: 0.6,
@@ -90,7 +95,7 @@ export function clipWindows(times: number[], poses: (PosePoint[] | null)[], aspe
   const frames: (Frame | null)[] = [];
   let j = 0;
   for (let t = times[0]!; t <= times[times.length - 1]!; t += 1 / s.hz) {
-    while (j + 1 < times.length && times[j + 1]! <= t) j++;
+    while (j + 1 < times.length && times[j + 1]! <= t + 1e-6) j++; // tolerance: t is a running float sum
     frames.push(frameSignals(poses[j] ?? null, aspect, s.minVisibility));
   }
   const n = Math.round(s.windowSec * s.hz), step = Math.max(1, Math.round(strideSec * s.hz));

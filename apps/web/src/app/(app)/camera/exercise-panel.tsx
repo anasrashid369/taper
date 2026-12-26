@@ -11,7 +11,7 @@ export function ExercisePanel() {
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted">
-        Guesses squat, push-up, biceps curl or bent-over row from your movement. Hip hinge is a weak, experimental guess. Camera: any angle, whole body in view.
+        Guesses squat, push-up, biceps curl or bent-over row from your movement. Hip hinge is a weak, experimental guess. Camera: from the front, the side or at an angle, whole body in view.
       </p>
       {on ? (
         <Suspense fallback={<p className="text-sm text-muted">Loading…</p>}>

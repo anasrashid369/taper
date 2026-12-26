@@ -88,6 +88,13 @@ describe('ExerciseRecognizer', () => {
     expect(feed(r, 3, () => null, 5).label).toBeNull();
   });
 
+  it('starts again after a pause in the camera frames, such as a background tab', () => {
+    const r = new ExerciseRecognizer(MODEL, 1);
+    feed(r, 5, curl);
+    expect(r.guess.label).toBe('curl');
+    expect(r.push(20, curl(20)).label).toBeNull();
+  });
+
   it('refuses a model trained on different features', () => {
     expect(() => new ExerciseRecognizer({ ...MODEL, features: ['x'] }, 1)).toThrow();
   });

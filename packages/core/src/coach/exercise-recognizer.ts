@@ -41,12 +41,14 @@ export const EXERCISE_LABELS: Record<string, { name: string; weak?: boolean }> =
 
 /** What was tested, shown next to the guess. Numbers from docs/camera-tests.md. */
 export const EXERCISE_TESTED =
-  'Tested on 8 people kept out of training (public video datasets, clips of single exercises): right on 96% of 2-second stretches; it said “not sure” on 8% of them and was right 98% of the time when sure. The hip hinge comes from one small, side-on dataset, so treat it as a weak guess. Not tested on real phone use, or on rest between sets.';
+  'Tested on 8 people kept out of training (public video datasets, clips of single exercises): right on 96% of 2-second stretches; it said “not sure” on 9% of them and was right 98% of the time when sure. The hip hinge comes from one small, side-on dataset, so treat it as a weak guess. Not tested on real phone use, or on rest between sets.';
 
 export const RECOGNIZER_SETTINGS = {
   strideSec: 0.5,
   /** Number of recent windows whose probabilities are averaged. */
   smooth: 3,
+  /** A longer pause between camera frames than this, in seconds, restarts the recognizer. */
+  maxGapSec: 0.5,
 } as const;
 
 /** Class probabilities for one feature vector. */
@@ -61,6 +63,7 @@ export function predict(model: ExerciseModel, x: number[]): number[] {
 export class ExerciseRecognizer {
   private frames: (ReturnType<typeof frameSignals>)[] = [];
   private nextSample: number | null = null;
+  private lastT: number | null = null;
   private nextWindow: number | null = null;
   private recent: number[][] = [];
   private current: ExerciseGuess = { label: null, confidence: 0, sure: false, probs: [] };
@@ -77,6 +80,15 @@ export class ExerciseRecognizer {
 
   /** Feed one camera frame (time in seconds). Returns the current guess. */
   push(t: number, pose: PosePoint[] | null): ExerciseGuess {
+    // A gap (a background tab, a stall) would fill the window with copies of one frame, which the
+    // model never saw in training: start again instead.
+    if (this.lastT !== null && t - this.lastT > this.s.maxGapSec) {
+      this.frames = [];
+      this.recent = [];
+      this.nextSample = null;
+      this.current = { label: null, confidence: 0, sure: false, probs: [] };
+    }
+    this.lastT = t;
     if (this.nextSample === null) {
       this.nextSample = t;
       this.nextWindow = t + FEATURE_SETTINGS.windowSec;

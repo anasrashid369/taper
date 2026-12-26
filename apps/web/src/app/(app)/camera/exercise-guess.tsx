@@ -44,7 +44,7 @@ function Run({ facing, onSwitch }: { facing: Facing; onSwitch: () => void }) {
         ? 'Do a few reps with your whole body in view.'
         : guess?.sure
           ? `Looks like: ${name}${weak ? ' (weak guess: this one is experimental)' : ''}`
-          : `Not sure. Maybe ${name}?`;
+          : `Not sure. Maybe ${name}?${weak ? ' (weak guess: this one is experimental)' : ''}`;
 
   return (
     <div className="space-y-4">
