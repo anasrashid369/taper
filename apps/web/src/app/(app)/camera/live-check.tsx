@@ -1,8 +1,8 @@
 'use client';
 import { LIVE_CHECKS, makeLiveCheck, type LiveCheckKind, type LiveSnapshot, type PosePoint } from '@taper/core';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { cameraError, loadPose, type VideoLandmarker } from '@/lib/pose';
+import { usePoseCamera, type Facing } from './use-pose-camera';
 
 /*
  * Live form check. Every frame stays in this tab: nothing is recorded, stored or uploaded.
@@ -19,76 +19,30 @@ const STATUS: Record<LiveSnapshot['status'], string> = {
 };
 
 export default function LiveCheck({ kind }: { kind: LiveCheckKind }) {
-  const [facing, setFacing] = useState<'user' | 'environment'>('user');
+  const [facing, setFacing] = useState<Facing>('user');
   // A new camera or exercise starts a fresh run: remount rather than reset state by hand.
   return (
     <Run key={`${kind}-${facing}`} kind={kind} facing={facing} onSwitch={() => setFacing((f) => (f === 'user' ? 'environment' : 'user'))} />
   );
 }
 
-function Run({ kind, facing, onSwitch }: { kind: LiveCheckKind; facing: 'user' | 'environment'; onSwitch: () => void }) {
-  const video = useRef<HTMLVideoElement>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const [error, setError] = useState('');
-  const [running, setRunning] = useState(false);
+function Run({ kind, facing, onSwitch }: { kind: LiveCheckKind; facing: Facing; onSwitch: () => void }) {
   const [snap, setSnap] = useState<LiveSnapshot | null>(null);
-
-  useEffect(() => {
-    let stopped = false;
-    let stream: MediaStream | null = null;
-    let frame = 0;
-    let lm: VideoLandmarker | null = null;
-    (async () => {
-      try {
-        if (!navigator.mediaDevices?.getUserMedia) throw new Error('nocamera');
-        const s = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: facing, width: { ideal: 640 }, height: { ideal: 480 } },
-          audio: false,
-        });
-        stream = s;
-        const v = video.current;
-        // Stopped while the permission prompt was open: the cleanup below already ran, so stop here.
-        if (stopped || !v) return stopTracks(s);
-        v.srcObject = stream;
-        await v.play();
-        lm = await loadPose('VIDEO');
-        if (stopped) return lm.close();
-        const check = makeLiveCheck(kind, v.videoWidth / v.videoHeight || 4 / 3);
-        setRunning(true);
-        let shown = 0;
-        const tick = () => {
-          if (stopped || !lm) return;
-          if (v.readyState >= 2) {
-            try {
-              const now = performance.now();
-              const pose = lm.detectForVideo(v, now).landmarks[0] ?? null;
-              const s = check.push(now / 1000, pose);
-              draw(canvas.current, v, pose);
-              if (now - shown > 150) {
-                shown = now;
-                setSnap(s);
-              }
-            } catch (e) {
-              stopTracks(stream);
-              setError(cameraError(e, 'form check'));
-              return;
-            }
-          }
-          frame = requestAnimationFrame(tick);
-        };
-        frame = requestAnimationFrame(tick);
-      } catch (e) {
-        stopTracks(stream);
-        if (!stopped) setError(cameraError(e, 'form check'));
-      }
-    })();
-    return () => {
-      stopped = true;
-      cancelAnimationFrame(frame);
-      lm?.close();
-      stopTracks(stream);
-    };
-  }, [kind, facing]);
+  const shown = useRef(0);
+  const make = useCallback(
+    (aspect: number) => {
+      const check = makeLiveCheck(kind, aspect);
+      return (t: number, pose: PosePoint[] | null) => {
+        const s = check.push(t, pose);
+        if (t - shown.current > 0.15) {
+          shown.current = t;
+          setSnap(s);
+        }
+      };
+    },
+    [kind],
+  );
+  const { video, canvas, error, running } = usePoseCamera(facing, make, 'form check');
 
   const info = LIVE_CHECKS[kind];
   const reps = snap?.reps ?? [];
@@ -146,50 +100,4 @@ function Run({ kind, facing, onSwitch }: { kind: LiveCheckKind; facing: 'user' |
       </p>
     </div>
   );
-}
-
-function stopTracks(s: MediaStream | null) {
-  s?.getTracks().forEach((t) => t.stop());
-}
-
-const BONES: Array<[number, number]> = [
-  [11, 12],
-  [11, 23],
-  [12, 24],
-  [23, 24],
-  [11, 13],
-  [13, 15],
-  [12, 14],
-  [14, 16],
-  [23, 25],
-  [25, 27],
-  [24, 26],
-  [26, 28],
-  [27, 31],
-  [28, 32],
-];
-
-/** The skeleton over the preview. The video is object-cover, so map normalised coordinates onto the cropped box. */
-function draw(c: HTMLCanvasElement | null, v: HTMLVideoElement, pose: PosePoint[] | null) {
-  if (!c) return;
-  const w = (c.width = c.clientWidth),
-    h = (c.height = c.clientHeight);
-  const g = c.getContext('2d');
-  if (!g) return;
-  g.clearRect(0, 0, w, h);
-  if (!pose) return;
-  const scale = Math.max(w / v.videoWidth, h / v.videoHeight),
-    dx = (w - v.videoWidth * scale) / 2,
-    dy = (h - v.videoHeight * scale) / 2;
-  g.lineWidth = 4;
-  g.strokeStyle = '#2dd4bf';
-  for (const [a, b] of BONES) {
-    const pa = pose[a],
-      pb = pose[b];
-    if (!pa || !pb || (pa.visibility ?? 1) < 0.5 || (pb.visibility ?? 1) < 0.5) continue;
-    g.beginPath();
-    g.moveTo(pa.x * v.videoWidth * scale + dx, pa.y * v.videoHeight * scale + dy);
-    g.lineTo(pb.x * v.videoWidth * scale + dx, pb.y * v.videoHeight * scale + dy);
-    g.stroke();
-  }
 }

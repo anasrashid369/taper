@@ -4,6 +4,7 @@ import { Suspense } from 'react';
 import { Card, CardHeader } from '@/components/ui/card';
 import { env } from '@/server/env';
 import { requireContext } from '@/server/session';
+import { ExercisePanel } from './exercise-panel';
 import { FormCheckPanel } from './form-check-panel';
 import { PosturePanel } from './posture-panel';
 
@@ -35,6 +36,11 @@ async function CameraLab() {
           and nothing here is saved. They are not tested on real phone use.
         </p>
       </header>
+
+      <Card aria-labelledby="guess-h">
+        <CardHeader title={<span id="guess-h">Which exercise is this?</span>} eyebrow={<Badge />} />
+        <ExercisePanel />
+      </Card>
 
       <Card aria-labelledby="form-h">
         <CardHeader title={<span id="form-h">Live form check</span>} eyebrow={<Badge />} />

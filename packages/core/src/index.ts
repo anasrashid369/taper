@@ -34,3 +34,6 @@ export * from './coach/pose-math';
 export * from './coach/hinge';
 export * from './coach/squat-form';
 export * from './coach/live-checks';
+export * from './coach/exercise-features';
+export * from './coach/exercise-recognizer';
+export * from './coach/exercise-model';
