@@ -29,12 +29,12 @@ export const LIVE_CHECKS: Record<LiveCheckKind, { name: string; view: 'side' | '
     name: 'Hip hinge: deadlift or Romanian deadlift',
     view: 'side',
     tested:
-      'Knees past toes, tested on 2 people kept out of tuning (MyDeadlift, side view): flagged 20 of 20 faulty reps, but also 8 of 20 good reps, so expect false alarms. Not tested on real phone use.',
+      'Knee bend, tested on 2 people kept out of threshold tuning (MyDeadlift, side view): flagged 20 of 20 “knees past toes” reps, but also 8 of 20 good reps, so expect false alarms. These 2 people were scored twice while the check was being designed, so the result may be optimistic. Not tested on real phone use.',
   },
 };
 
 export const NOTES = {
-  kneesPastToes: 'Your knees bent a lot and moved forward, past your toes. For a hinge, try pushing your hips back and keeping your shins more upright.',
+  kneesBent: 'Your knees bent a lot for a hinge. Try pushing your hips back and keeping your shins more upright.',
 } as const;
 
 export function makeLiveCheck(kind: LiveCheckKind, aspect: number): LiveCheck {
@@ -44,7 +44,7 @@ export function makeLiveCheck(kind: LiveCheckKind, aspect: number): LiveCheck {
       return {
         push(t, pose) {
           const s = c.push(t, pose);
-          return { status: s.status, reps: s.reps.map((r) => ({ notes: r.warn ? [NOTES.kneesPastToes] : [] })) };
+          return { status: s.status, reps: s.reps.map((r) => ({ notes: r.warn ? [NOTES.kneesBent] : [] })) };
         },
       };
     }

@@ -63,7 +63,6 @@ export class HingeChecker {
   /** 'top' = standing, waiting to go down; 'down' = rep started from standing; 'up' = rep started at the bottom. */
   private phase: 'wait' | 'top' | 'down' | 'up' = 'wait';
   private repStart = 0;
-  private reachedBottom = false;
   private buf: number[] = [];
   private status: HingeStatus = 'starting';
   constructor(
@@ -86,7 +85,6 @@ export class HingeChecker {
     }
     if (this.phase === 'down' || this.phase === 'up') {
       this.buf.push(f.kneeDeg);
-      if (bottom) this.reachedBottom = true;
       if (top) {
         this.close(t);
         this.phase = 'top';
@@ -106,13 +104,12 @@ export class HingeChecker {
   private start(t: number, phase: 'down' | 'up') {
     this.phase = phase;
     this.repStart = t;
-    this.reachedBottom = true;
     this.buf = [];
   }
 
   private close(t: number) {
     const secs = t - this.repStart;
-    if (this.reachedBottom && this.buf.length && secs >= this.s.minRepSec && secs <= this.s.maxRepSec) {
+    if (this.buf.length && secs >= this.s.minRepSec && secs <= this.s.maxRepSec) {
       const kneeDeg = percentile(this.buf, 0.1);
       this.reps.push({ t, kneeDeg, warn: kneeDeg < this.s.minKneeDeg });
     }

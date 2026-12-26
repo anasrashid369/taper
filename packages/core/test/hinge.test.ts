@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { HINGE_SETTINGS, HingeChecker, hingeFrame } from '../src/coach/hinge';
 import type { PosePoint } from '../src/coach/squat-counter';
+import { makeLiveCheck, NOTES } from '../src/coach/live-checks';
 
 // Logic tests on made-up side-on poses: they check the rules (rep finding, the warning, the
 // "can't see" cases), not accuracy. Accuracy is measured on MyDeadlift; see docs/camera-tests.md.
@@ -75,5 +76,52 @@ describe('HingeChecker', () => {
   it('drops a twitch that is too fast to be a rep', () => {
     const s = run(new HingeChecker(1), rep(0.3), 50);
     expect(s.reps).toHaveLength(0);
+  });
+
+  it('works for a lifter facing the other way, seen from their right side', () => {
+    // Mirror the pose: swap left and right body points and flip x.
+    const mirror = (p: PosePoint[]) => {
+      const q = p.map((pt) => ({ ...pt, x: 1 - pt.x }));
+      for (const [l, r] of [[11, 12], [23, 24], [25, 26], [27, 28]] as const) [q[l], q[r]] = [q[r]!, q[l]!];
+      return q;
+    };
+    const c = new HingeChecker(1);
+    rep().forEach((b, i) => c.push(i / FPS, mirror(hinge(b, 50))));
+    const s = c.finish(10);
+    expect(s.reps).toHaveLength(1);
+    expect(s.reps[0]!.warn).toBe(true);
+  });
+
+  it('counts several reps in a row, each judged on its own', () => {
+    const s = run(new HingeChecker(1), [...rep(), ...rep()], 150);
+    expect(s.reps.map((r) => r.warn)).toEqual([false, false]);
+    const c = new HingeChecker(1);
+    let i = 0;
+    for (const b of rep()) c.push(i++ / FPS, hinge(b, 150));
+    for (const b of rep()) c.push(i++ / FPS, hinge(b, 50));
+    expect(c.finish(i / FPS).reps.map((r) => r.warn)).toEqual([false, true]);
+  });
+
+  it('restarts, rather than stretches, a rep held at the bottom past the time limit', () => {
+    // A long setup at the floor then a pull is one rep, timed from the restart: the stale start is dropped.
+    const long = [...Array(FPS).fill(0), ...Array(FPS * (HINGE_SETTINGS.maxRepSec + 2)).fill(1), ...Array(FPS).fill(0)];
+    const s = run(new HingeChecker(1), long, 50);
+    expect(s.reps).toHaveLength(1);
+    expect(s.reps[0]!.t).toBeCloseTo((FPS * (HINGE_SETTINGS.maxRepSec + 3)) / FPS, 0);
+  });
+
+  it('only closes a rep left open at the end when finish() is called', () => {
+    const half = [...Array(FPS).fill(0), ...down(2).slice(0, FPS)];
+    const c = new HingeChecker(1);
+    half.forEach((b, i) => c.push(i / FPS, hinge(b, 50)));
+    expect(c.push(half.length / FPS, hinge(1, 50)).reps).toHaveLength(0);
+    expect(c.finish(half.length / FPS).reps).toHaveLength(1);
+  });
+
+  it('turns the warning into a worded note for the live screen', () => {
+    const c = makeLiveCheck('hinge', 1);
+    let snap = c.push(0, hinge(0, 50));
+    rep().forEach((b, i) => (snap = c.push(i / FPS, hinge(b, 50))));
+    expect(snap.reps).toEqual([{ notes: [NOTES.kneesBent] }]);
   });
 });
