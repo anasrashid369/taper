@@ -178,3 +178,19 @@ Per dish, 4-bit model (right in top 1 / in top 3, out of n):
 - Commons photos are often well lit and posed, unlike quick phone shots of a plate.
 - The browser shrinks photos slightly differently from Python, which accounts for the small rank differences above. The app also turns photos upright from their EXIF orientation and draws transparent PNGs on black; the Python evaluation did neither.
 - No photo of a mixed plate with several dishes was tested as such.
+
+## Simple form warnings: EXPERIMENTAL, ACCURACY NOT TESTED
+
+`coach/form-warnings.ts` adds four rules to the live form check. Their limits are round numbers picked by hand. None was tuned or measured on any data, and the screen says "Experimental: accuracy not tested" next to each one.
+
+| Check | View | Rule (per rep) |
+|---|---|---|
+| Squat from the front: knees caving | facing the camera | Knee gap below 0.75 × ankle gap (10th percentile during the rep) |
+| Push-up: hips sagging | side-on | Hip more than 0.25 torso lengths below the shoulder-to-ankle line (90th percentile) |
+| Biceps curl: elbow drift | side-on | Upper arm more than 35° from vertical (90th percentile) |
+| Biceps curl: body swing | side-on | Torso tilt range above 15° (90th minus 10th percentile) |
+| Bent-over row: torso rising | side-on | Torso more than 20° closer to upright than at the start of the rep |
+
+- **Tested:** unit tests on made-up poses only. They check that each rule does what its code says.
+- **Not tested:** accuracy on any real video.
+- **A source for a later test:** MV7-FIT has good- and bad-form clips of the push-up, curl and row. Its "bad" label does not say which fault, so it could only give a rough check.
