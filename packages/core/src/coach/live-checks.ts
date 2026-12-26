@@ -4,6 +4,7 @@
  * worded as suggestions, never as a diagnosis.
  */
 import { HingeChecker } from './hinge';
+import { SquatFormChecker } from './squat-form';
 import type { PosePoint } from './squat-counter';
 
 export type LiveStatus = 'starting' | 'ready' | 'moving' | 'hidden' | 'not-side-on' | 'not-front-on';
@@ -22,9 +23,15 @@ export interface LiveCheck {
   push(t: number, pose: PosePoint[] | null): LiveSnapshot;
 }
 
-export type LiveCheckKind = 'hinge';
+export type LiveCheckKind = 'squat' | 'hinge';
 
 export const LIVE_CHECKS: Record<LiveCheckKind, { name: string; view: 'side' | 'front' | 'any'; tested: string }> = {
+  squat: {
+    name: 'Squat: depth and forward lean',
+    view: 'side',
+    tested:
+      'Tested on a public set of squat body points, on people kept out of tuning. Depth: flagged 9 of 17 shallow reps (2 people) and 6 of 123 good ones, so it misses about half. Forward lean: flagged 10 of 10 “good morning” reps, all from 1 person, and 0 of 146 good reps. Not tested on real phone use.',
+  },
   hinge: {
     name: 'Hip hinge: deadlift or Romanian deadlift',
     view: 'side',
@@ -34,11 +41,25 @@ export const LIVE_CHECKS: Record<LiveCheckKind, { name: string; view: 'side' | '
 };
 
 export const NOTES = {
+  notParallel: 'Your hips stayed above your knees at the bottom. If it feels comfortable, try sitting a little deeper.',
+  leanForward: 'Your chest tipped forward a lot more than your shins. Try keeping your chest up as you sit down.',
   kneesBent: 'Your knees bent a lot for a hinge. Try pushing your hips back and keeping your shins more upright.',
 } as const;
 
 export function makeLiveCheck(kind: LiveCheckKind, aspect: number): LiveCheck {
   switch (kind) {
+    case 'squat': {
+      const c = new SquatFormChecker(aspect);
+      return {
+        push(t, pose) {
+          const s = c.push(t, pose);
+          return {
+            status: s.status,
+            reps: s.reps.map((r) => ({ notes: [...(r.depthWarn ? [NOTES.notParallel] : []), ...(r.leanWarn ? [NOTES.leanForward] : [])] })),
+          };
+        },
+      };
+    }
     case 'hinge': {
       const c = new HingeChecker(aspect);
       return {

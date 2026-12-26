@@ -32,4 +32,5 @@ export * from './food/search';
 export * from './coach/posture';
 export * from './coach/pose-math';
 export * from './coach/hinge';
+export * from './coach/squat-form';
 export * from './coach/live-checks';

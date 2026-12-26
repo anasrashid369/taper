@@ -14,18 +14,18 @@ Working notes for the camera build approved on 26 December 2026, kept so the wor
 
 | Item | Licence (checked on the source page) | Size | State |
 |---|---|---|---|
-| MV7-FIT, Mendeley `kgbb3yn47p` v3, "Dataset Subject-wise.zip" | CC BY 4.0 | 3.1 GB | downloading |
-| MyDeadlift, Mendeley `w5prmmxyt9` v1, 191 side-view videos plus the keypoints CSV | CC BY 4.0 | 127 MB | downloading |
-| Non-standard Squat Posture Detection, Zenodo 18859797, three zips of body points | CC BY 4.0 | 42 MB | downloading |
-| SigLIP 2 base (patch16, 224 px): Google's model as converted by onnx-community to ONNX | Apache-2.0, both repos | ~1.7 GB of the files | downloading |
+| MV7-FIT, Mendeley `kgbb3yn47p` v3, "Dataset Subject-wise.zip" | CC BY 4.0 | 3.1 GB zip; only the squat, push-up, curl and back clips taken (588 clips, 1.7 GB) | clips downloaded; body points being extracted |
+| MyDeadlift, Mendeley `w5prmmxyt9` v1, 191 side-view videos plus the keypoints CSV | CC BY 4.0 | 127 MB | done; body points extracted |
+| Non-standard Squat Posture Detection, Zenodo 18859797, three zips of body points | CC BY 4.0 | 42 MB (174 MB unzipped) | done |
+| SigLIP 2 base (patch16, 224 px): Google's model as converted by onnx-community to ONNX | Apache-2.0, both repos | ~1.7 GB of the files | vision models done; text model resuming |
 
 ## Features
 
 | # | Branch | Status | Test result |
 |---|---|---|---|
-| 1 | `feat/posture-angle` | committed | Geometry unit tests 8/8. Hidden-by-default browser test 2/2. **Accuracy not tested**: no openly licensed side photos with measured head posture exist. The flag-on smoke check is done in step 7. |
-| 2 | `feat/hinge-knees` | committed, **not ready to ship** | 2 held-out people: warned on 20/20 faulty reps and 8/20 good reps. Unit tests 6/6. See `docs/camera-tests.md`, including the disclosure that the held-out people were scored twice. |
-| 3 | `feat/squat-form` | not started | |
+| 1 | `feat/posture-angle` | committed | Geometry unit tests 9/9. Hidden-by-default browser test 2/2. **Accuracy not tested**: no openly licensed side photos with measured head posture exist. The flag-on smoke check is done in step 7. |
+| 2 | `feat/hinge-knees` | committed and reviewed, **not ready to ship** | 2 held-out people: warned on 20/20 faulty reps and 8/20 good reps. Unit tests 11/11. See `docs/camera-tests.md`, including the disclosure that the held-out people were scored twice. |
+| 3 | `feat/squat-form` | committed, **not ready to ship** | Held-out people: depth flagged 9/17 shallow and 6/123 good reps; lean flagged 10/10 "good morning" reps (1 person only) and 0/146 good reps. Unit tests 8/8. |
 | 4 | `feat/exercise-recognition` | not started | |
 | 5 | `feat/meal-camera` | not started | |
 | 6 | `feat/form-warnings` | not started | |
@@ -34,8 +34,8 @@ Working notes for the camera build approved on 26 December 2026, kept so the wor
 ## Notes and blockers
 
 - **Posture (1):** `packages/core/src/coach/posture.ts` measures the ear-to-shoulder angle from vertical and reports it with no rating. It refuses photos that are front-on, unclear, or have the nose hidden (then the facing direction is unknown). The page is `/camera`. Unless `CAMERA_COACH=on`, the proxy answers 404 before anything renders, and the page also calls `notFound()`. Photos are read in the tab and never uploaded or stored. Fixes from the review: the 404 status, a face turned to the camera is refused (the sign would be noise), separate decode and model errors, no `capture` attribute (so phones can pick a photo), and measuring from the drawn canvas so rotation matches.
-- **Hinge (2):** `coach/hinge.ts`, using the knee angle (10th percentile over a rep) below 77°. `coach/live-checks.ts` gives every live check one interface. The camera lab has a "Live form check" panel (`live-check.tsx`, a lazy chunk). Evaluation: `npx tsx packages/core/scripts/eval-hinge.ts D:\taper-eval-data\landmarks\mydeadlift --fixed 77`.
-- **Squat (3), work in progress, not committed:** `coach/squat-form.ts` and `scripts/eval-squat.ts`, run on `D:\taper-eval-data\squat-landmarks\y`. The final run is saved in `D:\taper-eval-data\results-squat.txt`.
-- **Bandwidth:** the connection gives about 1 MB/s in total. Mendeley crawled while Hugging Face was downloading, so the SigLIP text model download is paused. It resumes with `fetch.ps1`, using curl `-C -`. MV7-FIT is fetched as single clips: squat, push-up, curl and back (the bent-over row), all 3 views, about 1.7 GB. `scripts/zipgrab.py` on D: does this with range requests and resumes.
+- **Hinge (2):** `coach/hinge.ts`, using the knee angle (10th percentile over a rep) below 77°. `coach/live-checks.ts` gives every live check one interface. The camera lab has a "Live form check" panel (`live-check.tsx`, a lazy chunk). Evaluation: `npx tsx packages/core/scripts/eval-hinge.ts D:\taper-eval-data\landmarks\mydeadlift --fixed 77`. Review fixes (3332eee): the camera is released on every exit path, the note now says "knee bend" (what is measured), and more tests were added. Not done, low priority: the overlay canvas ignores devicePixelRatio.
+- **Squat (3):** `coach/squat-form.ts` wraps the existing counter (unchanged) and adds depth and lean notes; it is the "squat" entry in `live-checks.ts`. Evaluation: `npx tsx packages/core/scripts/eval-squat.ts D:\taper-eval-data\squat-landmarks\y`. The final run is in `D:\taper-eval-data\results-squat.txt`.
+- **Bandwidth:** the connection gives about 1 MB/s in total. Mendeley crawled while Hugging Face was downloading, so the SigLIP text model download was paused until MV7 finished; it resumes with curl `-C -`. MV7-FIT is fetched as single clips: squat, push-up, curl and back (the bent-over row), all 3 views, about 1.7 GB. `scripts/zipgrab.py` on D: does this with range requests and resumes.
 
 - commons.wikimedia.org is blocked on this network. Commons metadata is reachable through `api.wikimedia.org` and the en.wikipedia API.

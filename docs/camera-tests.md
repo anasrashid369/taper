@@ -40,3 +40,40 @@ Body points for video datasets come from `D:\taper-eval-data\scripts\extract_pos
 - 2 test people means 40 test reps for this fault comparison.
 - Single-rep clips, not continuous sets.
 - The note shown to the user describes knee bend, which is what is measured. MediaPipe's toe point is not used.
+
+## Squat: depth and forward lean
+
+**Data.** "Dataset for: Non-standard Squat Posture Detection Method Using Human Skeleton" (zhiqiang dai; Zenodo record 18859797; CC BY 4.0). It holds MediaPipe's 33 body points per frame as CSV, not video.
+- What the files contain: 193 correct squats from 17 people, 23 shallow squats from 4 people (p01 to p04), and 10 "good morning" squats (chest tipped far forward) from 1 person (p01). The record's description says 22 people; the files hold 17.
+- The camera's image size is not published. The scripts estimate the width-to-height ratio per clip as the value that keeps the thigh and shin lengths most constant (median 2.33, 10th to 90th percentile 2.03 to 2.75). **Not verified.**
+- The camera angle is not published. **Not verified.**
+
+**Method** (`packages/core/src/coach/squat-form.ts`, `scripts/eval-squat.ts`):
+- **Reps** come from the app's existing squat counter, unchanged.
+- **Depth note:** the hip's height above the knee at the bottom of the rep, in thigh lengths. Above `maxBottom` (0.07) the rep gets a "hips stayed above your knees" note. Tuned for the best balanced accuracy on p01, p02 and p05 to p10 (100% on those people).
+- **Forward-lean note** (side view only): the torso's angle from vertical minus the shin's, at its largest during the rep. Above `maxLeanDeg` (33°) the rep gets a "chest tipped forward" note. Set as the 95th percentile of the correct squats of p05 to p10, because the only person with the fault (p01) had to be kept for testing.
+
+**Results on people kept out of each setting's tuning:**
+
+| Check | Clips | Rep found | Flagged |
+|---|---|---|---|
+| Depth: correct squats, 9 people (should not flag) | 123 | 121 | 6 |
+| Depth: shallow squats, p03 and p04 (should flag) | 17 | 17 | 9 |
+| Lean: correct squats, 11 people (should not flag) | 146 | 144 | 0 |
+| Lean: "good morning" squats, p01 only (should flag) | 10 | 10 | 10 |
+| Lean: shallow squats (a different fault, should not flag) | 23 | 23 | 0 |
+
+All 10 "good morning" clips were also flagged as not reaching parallel.
+
+**Verdict: not ready to ship.**
+- The depth note misses about half the shallow squats (9 of 17), and those come from only 2 people.
+- The lean note caught every "good morning" rep, but they all come from one person. That cannot show it works for others.
+- Both stay in the off-by-default camera lab, with these results shown next to them.
+
+**Disclosure.** Before the depth setting was tuned, the evaluation was run once with a placeholder of 0.05, and its test numbers were printed. They were the same as the final numbers above. The tuned value (0.07) was then chosen from the tuning people only and the test was rerun.
+
+**Limits:**
+- Body points only: MediaPipe's own errors on the original video are already baked in and cannot be checked.
+- The image ratio is estimated, as described above.
+- The dataset's "shallow" label may not mean the same as "hip not below the knee", which is what the note measures.
+- Not tested on real phone use.
