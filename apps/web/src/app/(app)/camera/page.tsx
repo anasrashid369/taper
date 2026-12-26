@@ -4,6 +4,7 @@ import { Suspense } from 'react';
 import { Card, CardHeader } from '@/components/ui/card';
 import { env } from '@/server/env';
 import { requireContext } from '@/server/session';
+import { FormCheckPanel } from './form-check-panel';
 import { PosturePanel } from './posture-panel';
 
 export const metadata: Metadata = { title: 'Camera lab' };
@@ -34,6 +35,11 @@ async function CameraLab() {
           and nothing here is saved. They are not tested on real phone use.
         </p>
       </header>
+
+      <Card aria-labelledby="form-h">
+        <CardHeader title={<span id="form-h">Live form check</span>} eyebrow={<Badge />} />
+        <FormCheckPanel />
+      </Card>
 
       <Card aria-labelledby="posture-h">
         <CardHeader title={<span id="posture-h">Posture photo, side view</span>} eyebrow={<Badge />} />

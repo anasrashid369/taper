@@ -30,3 +30,6 @@ export * from './coach/squat-counter';
 export * from './food/types';
 export * from './food/search';
 export * from './coach/posture';
+export * from './coach/pose-math';
+export * from './coach/hinge';
+export * from './coach/live-checks';
