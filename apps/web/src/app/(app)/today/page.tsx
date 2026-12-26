@@ -14,6 +14,7 @@ import { logSleep, logWeight } from './actions';
 import { LogSheet } from './log-sheet';
 import { QuickLog } from './quick-log';
 import { TodayReview } from './review';
+import { env } from '@/server/env';
 import { displayText, evidenceFor, splitReview } from './today-model';
 
 export const metadata: Metadata = { title: 'Today' };
@@ -83,6 +84,7 @@ async function Today() {
           }
           items={items}
           onTrack={onTrack}
+          cameraLab={env.cameraCoach}
           weighInsNeeded={Math.max(0, context.thresholds.minWeighIns - context.weights.filter((w) => w.date >= addDays(today, -21)).length)}
         />
       </div>

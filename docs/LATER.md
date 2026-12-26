@@ -2,7 +2,9 @@
 
 Known gaps, deliberately not built yet. Newest first.
 
-## Meal photo logging (not built)
+## Meal photo logging: a trained model (not built)
+
+A zero-shot meal camera (SigLIP 2, no training) now exists behind `MEAL_CAMERA=on`, off by default; see `docs/camera-tests.md`. Its follow-ups are under "Camera lab" below. This section is about training a dish model, which is still a no-go.
 
 **Status: no-go, moved here on 26 December 2026.** The bar for proposing training was at least 10 dishes with about 100 usable images each, from several uploaders, under licences that allow commercial use. That bar was a minimum for a demo, not proof of accuracy. Only 7 dishes clearly meet it.
 
@@ -69,11 +71,14 @@ What would change it:
 - **Delete a whole workout.** Today you can only clear its sets.
 - **Two first saves at once.** Two tabs saving the first set of the same day at the same moment could start two workouts. Unlikely; fix with a unique index on (user, date, day) when the schema next changes.
 
-## Camera rep counter (experimental, off by default)
+## Camera lab (experimental, off by default)
 
-- **Real phone use.** Accuracy is only measured on public videos (see the step 2 report). It has not been tested on phones or on lifters filming themselves.
-- **More lifts.** Only the goblet squat and barbell squat are wired up.
+Everything here sits behind `CAMERA_COACH=on` or `MEAL_CAMERA=on` and is off in the public deployment. Results are in `docs/camera-tests.md`.
 
-## Camera form warnings (not built)
-
-- **Knees caving in (front view).** Skipped in step 3 for lack of test videos we may use. A warning needs labelled clips of both the fault and good form from several people. Free sources (Wikimedia Commons, the CC BY 4.0 MV7-FIT set on Mendeley Data) have good-form squats but no labelled knees-caving reps. The one dataset that has them, REHAB26-ViewAngles (Zenodo record 23018128, physiotherapist-labelled), is licensed "for academic or non-profit organizations and for non-commercial research use only", which a personal portfolio project does not clearly meet, so it was not used. Revisit if a suitably licensed labelled set appears.
+- **Real phone use.** Every number was measured on public videos and photos on a desktop. Nothing has been tested on phones or on lifters filming themselves.
+- **Form warnings have no accuracy test.** Knees caving, push-up hip sag, curl elbow drift and torso swing, and row torso rise are simple rules with hand-picked limits. A rough check against MV7-FIT clips would at least show how often they fire on good form. A labelled set of faults under a licence we may use was not found; REHAB26-ViewAngles (Zenodo 23018128) is non-commercial research only, so it was not used.
+- **Exercise recognition has no "resting" class.** Standing still or walking between sets is forced into one of the five labels, and only the "not sure" threshold catches it. The hinge label is weak: its data comes from a different dataset and camera, so the model may be learning the setting.
+- **One-arm lifts.** Push-up, curl and row checks pick the clearer side afresh each frame, so a one-arm curl or row can switch arms mid-set. They should lock onto one side.
+- **Overlay sharpness.** The pose overlay ignores the screen's pixel density, so it looks soft on high-density screens.
+- **Meal camera speed and coverage.** It takes 2 to 4 seconds per photo on a desktop with one thread. Four threads were faster (1.4 to 1.8 s) but need cross-origin isolation headers (COOP/COEP), which are not set. Phone speed and the 78 MB first download on mobile data were not measured. Only 21 of its 51 dishes were tested.
+- **More lifts for the rep counter.** Only the goblet squat and barbell squat are wired up.

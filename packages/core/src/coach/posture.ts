@@ -14,6 +14,8 @@ export const POSTURE_SETTINGS = {
   minVisibility: 0.5,
   /** Side-on check: the gap between the two shoulders, as a share of torso length, must be below this. */
   maxShoulderGap: 0.35,
+  /** Upright check: how far the hip sits below the shoulder, as a share of torso length (0.5 is about 60 degrees from vertical). */
+  minUpright: 0.5,
   /** The nose sets which way the person faces. */
   minNoseVisibility: 0.3,
   /** The nose must sit at least this far in front of the ear, as a share of torso length, to tell the facing direction. */
@@ -27,7 +29,7 @@ const SIDES = {
 
 export type PostureResult =
   | { ok: true; angle: number; side: 'left' | 'right'; facing: 'left' | 'right' }
-  | { ok: false; reason: 'no-person' | 'not-visible' | 'not-side-on' };
+  | { ok: false; reason: 'no-person' | 'not-visible' | 'not-side-on' | 'not-upright' };
 
 const vis = (p: PosePoint | undefined) => p?.visibility ?? 0;
 
@@ -47,6 +49,9 @@ export function forwardHeadAngle(pose: PosePoint[] | null, aspect: number): Post
   const ear = at(ids.ear), sh = at(ids.shoulder), hip = at(ids.hip);
   const torso = Math.hypot(sh.x - hip.x, sh.y - hip.y);
   if (torso === 0) return { ok: false, reason: 'not-visible' };
+  // Standing upright: shoulder above hip with the torso within about 60 degrees of vertical, and the ear above
+  // the shoulder. Rotated or lying-down images otherwise give angles near 180 degrees.
+  if ((hip.y - sh.y) / torso < POSTURE_SETTINGS.minUpright || ear.y >= sh.y) return { ok: false, reason: 'not-upright' };
   const gap = Math.abs(at(other.shoulder).x - sh.x) / torso;
   if (gap > POSTURE_SETTINGS.maxShoulderGap) return { ok: false, reason: 'not-side-on' };
 

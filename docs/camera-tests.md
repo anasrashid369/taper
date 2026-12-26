@@ -8,6 +8,8 @@ Body points for video datasets come from `D:\taper-eval-data\scripts\extract_pos
 
 - **What it is:** the angle between the ear-to-shoulder line and vertical, shown with no rating.
 - **Tested:** geometry only, with unit tests on made-up poses (angle, sign, aspect ratio, refusals).
+- **Smoke check on real frames (not accuracy):** the first second (5 frames) of each MV7-FIT good-form curl clip (CC BY 4.0), using the body points already extracted for exercise recognition. Front-on, 25 clips: refused on all 125 frames. Side-on, 24 clips: an angle on 67 of 120 frames; the rest were refused (not side-on 20, not upright 26, no person 7). Per-clip medians ran from -8 to 71 degrees, and one clip moved 43 degrees within the second. There is no true value to compare with, so this shows only that it runs and refuses sensibly on real input.
+- **Fixed because of it:** some frames with the person bent over gave angles near 170 degrees. It now refuses a body that is not upright (shoulder above hip, torso within about 60 degrees of vertical, ear above shoulder).
 - **Not tested:** accuracy and repeatability. No openly licensed side-view photos with measured head posture were found.
 
 ## Hip hinge: knees past toes (side view)

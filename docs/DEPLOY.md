@@ -21,8 +21,9 @@ For the public demo. The plan is Vercel for the app and Neon for Postgres. No de
    | `BETTER_AUTH_SECRET` | 32+ random characters, new for production. The app refuses to start in production without it. |
    | `BETTER_AUTH_URL` | The public URL, such as `https://taper.vercel.app` |
    | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional. Without them Google sign-in is hidden. Redirect URI: `<BETTER_AUTH_URL>/api/auth/callback/google` |
-   | `CAMERA_COACH` | **Leave unset** (defaults to off). The camera counter stays off in the public deployment. |
-   | `VISION_PROVIDER` | Leave unset (`none`). Nothing reads it yet. |
+   | `CAMERA_COACH` | **Leave unset** (defaults to off). The camera counter and the camera lab (`/camera`) stay off: `/camera` answers 404. |
+   | `MEAL_CAMERA` | **Leave unset** (defaults to off). The food page then offers no photo option. |
+   | `VISION_PROVIDER` | Leave unset (`none`). Nothing reads it; the meal camera runs on the device and does not use it. |
 
    Do not set `AUTH_RATE_LIMIT=off`. Only the browser tests use it.
 5. **Node version.** Set Vercel's Node.js version to 20 or newer. The repo requires `>=20`.
@@ -32,10 +33,10 @@ For the public demo. The plan is Vercel for the app and Neon for Postgres. No de
    | Feature | State |
    |---|---|
    | Camera rep counter | Built. Stays off while `CAMERA_COACH` is unset. |
-   | Camera form warnings | Not built. |
-   | Exercise recognition | Not built. |
-   | Posture check | Not built. |
-   | Meal photo logging | Not built; see `LATER.md`. |
+   | Camera lab: exercise recognition, live form checks, posture angle | Built, experimental, in `/camera`. Stays off while `CAMERA_COACH` is unset. Results: `docs/camera-tests.md`; the form checks are marked not ready or untested. |
+   | Meal camera | Built, experimental. Stays off while `MEAL_CAMERA` is unset. About 78 MB download on first use; phone speed not measured. |
+
+   Their runtimes and models are not in the repo or the deployment. `npm run camera:setup` and `npm run meal:setup` put them into git-ignored folders (`public/mediapipe/`, `public/ort/`, `public/siglip2/`) on a local machine only.
 
    Nothing needs to be switched off by hand.
 
@@ -45,12 +46,13 @@ For the public demo. The plan is Vercel for the app and Neon for Postgres. No de
 - [ ] Create an email account, sign out, sign in again.
 - [ ] Log a weight, a food (`/food`) and a set (`/train`). Each shows on Today after a reload.
 - [ ] `/train` on a squat day shows **no** "Count with camera" button, so the camera is off.
-- [ ] Open `/mediapipe/wasm/vision_wasm_internal.wasm`: it should 404, because the runtime is not deployed.
+- [ ] Open `/mediapipe/wasm/vision_wasm_internal.wasm`, `/ort/ort.wasm.min.mjs` and `/siglip2/vision_model_q4.onnx`: each should 404, because none is deployed.
+- [ ] `/camera` answers 404, and `/food` shows no "guess from a photo" link.
 - [ ] Response headers include `X-Content-Type-Options: nosniff`, `Referrer-Policy` and `Permissions-Policy` (set in `next.config.ts`).
 - [ ] `/api/health` answers.
 - [ ] If Google sign-in is configured: sign in with Google once, and check you land back on the app.
-- [ ] On Today, a suggestion that points to camera form or posture checks shows "…not built yet." in place of a link.
-- [ ] The repo has no `private/`, `.env.local`, `.data/` or model files. `git ls-files | findstr /i "private .env.local .data mediapipe"` should print nothing.
+- [ ] On Today, a suggestion that points to camera form or posture checks shows "…switched off here." in place of a link.
+- [ ] The repo has no `private/`, `.env.local`, `.data/` or model files. `git ls-files | findstr /i "private .env.local .data mediapipe .onnx .task"` should print nothing.
 
 ## If something goes wrong
 

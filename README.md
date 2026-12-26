@@ -14,13 +14,18 @@ A training and nutrition coach for people who lift. You log your weight, food, s
 
 ## Experimental, off by default
 
-- **Squat rep counter** (`CAMERA_COACH=on`). Counts full squats in the browser with MediaPipe Pose Landmarker, and only fills in the reps for you to check. No video leaves the device. On 10 public test videos it found 43 of 43 reps with 1 false count. **It has not been tested on real phone use.** See [docs/squat-counter-eval.md](docs/squat-counter-eval.md).
+None of these runs in the public deployment. Everything happens in the browser: photos and video never leave the device. None has been tested on real phone use. Results and how each was tested are in [docs/camera-tests.md](docs/camera-tests.md).
+
+- **Squat rep counter** (`CAMERA_COACH=on`). Counts full squats with MediaPipe Pose Landmarker and only fills in the reps for you to check. On 10 public test videos it found 43 of 43 reps with 1 false count ([docs/squat-counter-eval.md](docs/squat-counter-eval.md)).
+- **Camera lab** (`/camera`, `CAMERA_COACH=on`):
+  - **Which exercise is this?** It guesses squat, push-up, biceps curl or bent-over row from 2 seconds of movement, says "not sure" when unsure, and lets you correct it. On 8 people kept out of training it was right on 96% of windows, and on 98% of the ones it was sure about. The hip hinge is a weak guess. Trained on MV7-FIT and MyDeadlift (CC BY 4.0).
+  - **Live form check.** Squat depth and forward lean, and hip hinge knee bend, each tuned and tested on held-out people from public body-point datasets. Both are **not ready**: the squat depth note misses about half of the shallow squats, and the hinge note warns on 40% of good reps. Four more rules (knees caving, push-up hip sag, curl elbow drift and swing, row torso rise) are labelled **"Experimental: accuracy not tested."**
+  - **Posture photo, side view.** Shows the ear-to-shoulder angle from vertical, with no rating. Its accuracy is not tested.
+- **Meal camera** (`MEAL_CAMERA=on`, on the food page). It guesses the dish from a photo with SigLIP 2 (Apache-2.0) and no training, and shows the top 3. You then pick the exact food and serving from the USDA table, which is the only source of calories. On 229 openly licensed photos of 21 dishes, the right dish was in the top 3 98.7% of the time, and first 85.2%. The first use downloads about 78 MB, and a photo takes 2 to 4 seconds on a desktop; phone speed was not measured.
 
 ## Not built
 
-- **Squat form warnings.** No suitably licensed test videos were found ([docs/LATER.md](docs/LATER.md)).
-- **Meal photo recognition.** The planned training dataset failed its audit: its licence is unknown and its sources aren't stated ([docs/meal-model-audit.md](docs/meal-model-audit.md)).
-- **Posture checks.**
+- **Meal photo recognition by a trained model.** The planned training dataset failed its audit ([docs/meal-model-audit.md](docs/meal-model-audit.md)). The meal camera above uses a zero-shot model instead.
 
 ## Stack
 
@@ -35,11 +40,14 @@ npm test               # unit tests
 npm run build -w @taper/web && npm run test:e2e -w @taper/web   # browser tests, desktop and phone
 ```
 
-To try the camera counter locally:
+To try the camera features locally:
 
 ```bash
-npm run camera:setup -w @taper/web   # copies the MediaPipe runtime, downloads the model (git-ignored)
-# then add CAMERA_COACH=on to apps/web/.env.local and restart
+npm run camera:setup -w @taper/web   # MediaPipe runtime and pose model (git-ignored)
+npm run meal:setup -w @taper/web     # ONNX Runtime Web and the SigLIP 2 image model, about 78 MB (git-ignored)
+# then add CAMERA_COACH=on and/or MEAL_CAMERA=on to apps/web/.env.local and restart
 ```
+
+Credits: MediaPipe Pose Landmarker (Google, Apache-2.0); SigLIP 2 (Google, Apache-2.0; ONNX conversion by onnx-community); ONNX Runtime Web (Microsoft, MIT). The exercise model and form-check settings were derived from MV7-FIT (Prashanth et al., doi:10.17632/kgbb3yn47p.3), MyDeadlift (Conanta and Virginia, doi:10.17632/w5prmmxyt9.1) and zhiqiang dai's squat skeleton set (Zenodo 18859797), all CC BY 4.0. No dataset or model file is in this repo.
 
 Deployment notes are in [docs/DEPLOY.md](docs/DEPLOY.md).

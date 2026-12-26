@@ -15,6 +15,7 @@ const REASONS: Record<Exclude<PostureResult, { ok: true }>['reason'], string> = 
   'no-person': 'No person was found in that photo. Use a photo of you standing, head to hips in view.',
   'not-visible': 'Your ear, shoulder, hip or face could not be seen clearly. Use a sharper, well-lit photo with your head to hips in view.',
   'not-side-on': 'That looks like a front or angled view, or your face is turned to the camera. Stand side-on, look straight ahead, and take it again.',
+  'not-upright': 'You do not look upright in that photo, or it is rotated. Stand up straight, hold the phone upright, and take it again.',
 };
 
 export function PosturePanel() {

@@ -14,22 +14,22 @@ Working notes for the camera build approved on 26 December 2026, kept so the wor
 
 | Item | Licence (checked on the source page) | Size | State |
 |---|---|---|---|
-| MV7-FIT, Mendeley `kgbb3yn47p` v3, "Dataset Subject-wise.zip" | CC BY 4.0 | 3.1 GB zip; only the squat, push-up, curl and back clips taken (588 clips, 1.7 GB) | clips downloaded; body points being extracted |
+| MV7-FIT, Mendeley `kgbb3yn47p` v3, "Dataset Subject-wise.zip" | CC BY 4.0 | 3.1 GB zip; only the squat, push-up, curl and back clips taken (588 clips, 1.7 GB) | done; body points extracted (one MyDeadlift file empty, disclosed) |
 | MyDeadlift, Mendeley `w5prmmxyt9` v1, 191 side-view videos plus the keypoints CSV | CC BY 4.0 | 127 MB | done; body points extracted |
 | Non-standard Squat Posture Detection, Zenodo 18859797, three zips of body points | CC BY 4.0 | 42 MB (174 MB unzipped) | done |
-| SigLIP 2 base (patch16, 224 px): Google's model as converted by onnx-community to ONNX | Apache-2.0, both repos | ~1.7 GB of the files | vision models done; text model resuming |
+| SigLIP 2 base (patch16, 224 px): Google's model as converted by onnx-community to ONNX | Apache-2.0, both repos | ~1.7 GB of the files | done; the 4-bit vision model (63 MB) is used in the app |
 
 ## Features
 
 | # | Branch | Status | Test result |
 |---|---|---|---|
-| 1 | `feat/posture-angle` | committed | Geometry unit tests 9/9. Hidden-by-default browser test 2/2. **Accuracy not tested**: no openly licensed side photos with measured head posture exist. The flag-on smoke check is done in step 7. |
+| 1 | `feat/posture-angle` | committed | Geometry unit tests 9/9. Hidden-by-default browser test 2/2. **Accuracy not tested**: no openly licensed side photos with measured head posture exist. Smoke check in step 7 on real MV7-FIT frames (not accuracy): see row 7. |
 | 2 | `feat/hinge-knees` | committed and reviewed, **not ready to ship** | 2 held-out people: warned on 20/20 faulty reps and 8/20 good reps. Unit tests 11/11. See `docs/camera-tests.md`, including the disclosure that the held-out people were scored twice. |
 | 3 | `feat/squat-form` | committed and reviewed, **not ready to ship** | Held-out people: depth flagged 9/17 shallow and 6/121 good reps; lean flagged 10/10 "good morning" reps (1 person only, also all too shallow) and 0/144 good reps. Unit tests 12/12. Reviewed. Disclosed: a diagnostic saw all people before depth tuning. |
 | 4 | `feat/exercise-recognition` | committed | 8 held-out people: 96.0% of 2 s windows right; "not sure" on 8.7%; 98.4% right when sure (second scoring after the review's frame-rate fix, disclosed). Hinge weak (one dataset). Not tested on real use or rest. Unit tests 8/8. Reviewed. |
 | 5 | `feat/meal-camera` | committed, kept behind `MEAL_CAMERA` (off) | 229 open-licence photos, 21 dishes: top-1 85.2%, top-3 98.7% (4-bit model). Browser: 2.3–3.7 s per photo on a desktop, about 78 MB first download; phones not measured. E2E: flags off 2 tests × 2 devices pass; flags on 2 tests pass (desktop). Reviewed. |
 | 6 | `feat/form-warnings` | committed, **accuracy not tested** | Four hand-set rules (knees caving from the front, push-up hip sag, curl elbow drift and swing, row torso rise), each labelled "Experimental: accuracy not tested". Unit tests 15/15 on made-up poses. Reviewed; fixes: curl drift measured against the torso, side-on reps shown as "Not checked", narrow stance not read, push-up judged only when level, row start from 3 resting frames. |
-| 7 | `chore/camera-polish` | not started | |
+| 7 | `chore/camera-polish` | committed | Screens checked at 390 px and 1440 px with both flags on: no sideways scroll, same cards, badges and buttons as the redesign. Today's camera suggestions say "experimental and switched off here" and link to the camera lab only when `CAMERA_COACH=on`. README, DEPLOY, LATER and `.env.example` updated. Posture smoke check on the first second of 24 side-on and 25 front-on MV7-FIT curl clips: front views refused on every frame; side views gave an angle on 67 of 120 frames (per-clip medians -8 to 71 degrees). This found angles near 170 degrees on frames where the person was bent over, so posture now refuses a body that is not upright (unit test added, 10/10). Full run: core 190/190 (191/191 after the upright test); web 74/74 (2 database files crashed their worker once in the full run and passed when rerun alone); typecheck, lint and build clean; e2e 83 passed, 7 skipped (flag-on tests), 2 failed under full load and passed on rerun (3/3 alone, then 41/41 for both spec files). |
 
 ## Notes and blockers
 
@@ -41,3 +41,5 @@ Working notes for the camera build approved on 26 December 2026, kept so the wor
 - **Bandwidth:** the connection gives about 1 MB/s in total. Mendeley crawled while Hugging Face was downloading, so the SigLIP text model download was paused until MV7 finished; it resumes with curl `-C -`. MV7-FIT is fetched as single clips: squat, push-up, curl and back (the bent-over row), all 3 views, about 1.7 GB. `scripts/zipgrab.py` on D: does this with range requests and resumes.
 
 - commons.wikimedia.org is blocked on this network. Commons metadata is reachable through `api.wikimedia.org` and the en.wikipedia API.
+
+- **Polish (7):** In MV7-FIT, 7 of 300 curl and squat clips have the hips above the shoulders in most frames, and several clips start with the person bent over. The cause (bending to pick up the weight, detection errors or rotated video) is not verified. The exercise recognizer was trained on these frames as they are; it was not retrained. Posture shows the angle only, and the spread seen here (up to 43 degrees between frames within one second of one clip) is why it makes no rating.

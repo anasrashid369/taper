@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useOptimistic, useRef, useState, useTransition, type ReactNode } from 'react';
+import { createContext, use, useEffect, useOptimistic, useRef, useState, useTransition, type ReactNode } from 'react';
 import { LazyMotion, MotionConfig } from 'motion/react';
 import * as m from 'motion/react-m';
 import type { Advice, NavTarget } from '@taper/core';
@@ -37,16 +37,19 @@ const TONE: Record<Advice['severity'], { label: string; dot: string }> = {
   good: { label: 'Going well', dot: 'bg-good' },
 };
 
-/** Screens that exist. Anything else gets a plain note instead of a link to a page that is not built yet. */
+/** Screens that exist. Anything else gets a plain note instead of a link to a page that is not there. */
 const BUILT: Partial<Record<NavTarget, string>> = { measure: '/progress', eat: '/plan/eat', train: '/train', food: '/food' };
+/** The camera checks exist only in the experimental camera lab, which is off unless CAMERA_COACH=on. */
+const LAB: Partial<Record<NavTarget, string>> = { coach: '/camera', posture: '/camera' };
 const COMING: Record<NavTarget, string> = {
   train: '',
   food: '',
-  coach: 'Camera form checks are not built yet.',
-  posture: 'Camera posture checks are not built yet.',
+  coach: 'Camera form checks are experimental and switched off here.',
+  posture: 'Camera posture checks are experimental and switched off here.',
   measure: '',
   eat: '',
 };
+const CameraLab = createContext(false);
 
 export function TodayReview({
   date,
@@ -55,6 +58,7 @@ export function TodayReview({
   items,
   onTrack,
   weighInsNeeded,
+  cameraLab = false,
 }: {
   date: string;
   greeting: string;
@@ -63,6 +67,8 @@ export function TodayReview({
   onTrack: Advice[];
   /** Weigh-ins still missing before the scale can be judged: the empty state must not claim "on plan" before then. */
   weighInsNeeded: number;
+  /** CAMERA_COACH is on: camera suggestions link to the camera lab. */
+  cameraLab?: boolean;
 }) {
   const toast = useToastApi();
   const [, start] = useTransition();
@@ -147,6 +153,7 @@ export function TodayReview({
   const count = items.length;
 
   return (
+    <CameraLab value={cameraLab}>
     <LazyMotion features={loadFeatures} strict>
       <MotionConfig reducedMotion="user">
         <header>
@@ -199,6 +206,7 @@ export function TodayReview({
         </section>
       </MotionConfig>
     </LazyMotion>
+    </CameraLab>
   );
 }
 
@@ -246,7 +254,9 @@ function Actions({ advice, saving, onRun }: { advice: Advice } & RunProps) {
   const action = advice.action;
   const nav = action?.action.type === 'navigate' ? action.action.to : null;
   const canDismiss = advice.severity !== 'good' && advice.id !== 'deload-on';
-  const coming = nav && !BUILT[nav] ? COMING[nav] : null;
+  const lab = use(CameraLab);
+  const href = nav ? (BUILT[nav] ?? (lab ? LAB[nav] : undefined)) : undefined;
+  const coming = nav && !href ? COMING[nav] : null;
   if (!action && !canDismiss) return null;
   return (
     <div className="mt-5 flex flex-wrap items-center gap-2">
@@ -255,8 +265,8 @@ function Actions({ advice, saving, onRun }: { advice: Advice } & RunProps) {
           {saving === 'act' ? 'Saving…' : action.label}
         </Button>
       )}
-      {nav && BUILT[nav] && (
-        <ButtonLink size="sm" href={BUILT[nav]!}>
+      {nav && href && (
+        <ButtonLink size="sm" href={href}>
           {action!.label}
         </ButtonLink>
       )}

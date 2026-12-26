@@ -87,4 +87,13 @@ describe('forwardHeadAngle', () => {
     expect(forwardHeadAngle(null, 1)).toEqual({ ok: false, reason: 'no-person' });
     expect(forwardHeadAngle([], 1)).toEqual({ ok: false, reason: 'no-person' });
   });
+
+  it('refuses an upside-down or lying body instead of reading a nonsense angle', () => {
+    // Seen on real clips (MV7-FIT, start of a set): hips above shoulders and ears below, which read as ~170 degrees.
+    const flipped = sideOn(15).map((q) => ({ ...q, y: 1 - q.y }));
+    expect(forwardHeadAngle(flipped, 1)).toEqual({ ok: false, reason: 'not-upright' });
+    // Lying on the side: shoulder and hip level.
+    const lying = sideOn(15).map((q) => ({ ...q, x: q.y, y: q.x }));
+    expect(forwardHeadAngle(lying, 1)).toMatchObject({ ok: false });
+  });
 });
