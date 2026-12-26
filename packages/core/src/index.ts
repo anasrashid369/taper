@@ -29,3 +29,4 @@ export * from './util/format';
 export * from './coach/squat-counter';
 export * from './food/types';
 export * from './food/search';
+export * from './coach/posture';
