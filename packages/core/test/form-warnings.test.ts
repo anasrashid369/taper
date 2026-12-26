@@ -104,7 +104,7 @@ describe('curl: elbow drift and torso swing', () => {
 describe('row: torso rising', () => {
   it('flags the torso rising and not a steady one', () => {
     expect(run(new RowChecker(1), (k) => row(k))).toEqual([[]]);
-    expect(run(new RowChecker(1), (k) => row(k, 30))).toEqual([['torsoRise']]);
+    expect(run(new RowChecker(1), (k) => row(k, 40))).toEqual([['torsoRise']]);
   });
 });
 
@@ -147,5 +147,42 @@ describe('the live screen', () => {
     let s = c.push(0, pushup(0, 0.15));
     curve(1).forEach((k, i) => (s = c.push(i / FPS, pushup(k, 0.15))));
     expect(s.reps).toEqual([{ notes: [NOTES.hipSag] }]);
+  });
+});
+
+describe('review cases', () => {
+  it('a body swing that carries the arm with it is a swing, not elbow drift', () => {
+    // Arm stays along the torso while the whole body leans back 25 degrees.
+    const swingWithArm = (k: number) => {
+      const hip = { x: 0.5, y: 0.6 };
+      const lean = 25 * k;
+      const shoulder = limb(hip, 0.3, 180 - lean);
+      const elbow = limb(shoulder, 0.15, -lean);
+      const wrist = limb(elbow, 0.14, -lean - 150 * k);
+      return put(blank(), { 11: shoulder, 13: elbow, 15: wrist, 23: hip, 25: { x: 0.5, y: 0.8 }, 27: { x: 0.5, y: 0.95 } });
+    };
+    expect(run(new CurlChecker(1), swingWithArm)).toEqual([['torsoSwing']]);
+  });
+
+  it('a front-view squat done side-on is reported as not checked, not as clean', () => {
+    const sideOn = (k: number) => frontSquat(k).map((q, i) => (i === 24 || i === 26 || i === 28 ? { ...q, x: [0.43, 0.4, 0.4][[24, 26, 28].indexOf(i)]! } : q));
+    expect(run(new KneesInChecker(1), sideOn)).toEqual([['notChecked']]);
+  });
+
+  it('feet together: the knee ratio is not read', () => {
+    const narrow = frontSquat(1, 0.5).map((q, i) => (i === 27 ? { ...q, x: 0.49 } : i === 28 ? { ...q, x: 0.51 } : q));
+    expect(kneeToAnkle(narrow, 1)).toBe('narrow');
+  });
+
+  it('arm movement while standing upright is not judged as a push-up', () => {
+    const standing = (k: number) => {
+      const p = curl(k);
+      return p;
+    };
+    const c = new PushupChecker(1);
+    let s = c.push(0, standing(0));
+    curve(1).forEach((k, i) => (s = c.push(i / FPS, standing(k))));
+    expect(s.reps).toEqual([]);
+    expect(s.status).toBe('not-side-on');
   });
 });

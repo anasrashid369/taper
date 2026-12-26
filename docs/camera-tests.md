@@ -185,12 +185,13 @@ Per dish, 4-bit model (right in top 1 / in top 3, out of n):
 
 | Check | View | Rule (per rep) |
 |---|---|---|
-| Squat from the front: knees caving | facing the camera | Knee gap below 0.75 × ankle gap (10th percentile during the rep) |
-| Push-up: hips sagging | side-on | Hip more than 0.25 torso lengths below the shoulder-to-ankle line (90th percentile) |
-| Biceps curl: elbow drift | side-on | Upper arm more than 35° from vertical (90th percentile) |
-| Biceps curl: body swing | side-on | Torso tilt range above 15° (90th minus 10th percentile) |
-| Bent-over row: torso rising | side-on | Torso more than 20° closer to upright than at the start of the rep |
+| Squat from the front: knees caving | facing the camera | Knee gap below 0.75 × ankle gap (10th percentile during the rep). Not read when the feet are closer than half the hip width. A rep with fewer than 3 readable frames is shown as "Not checked". |
+| Push-up: hips sagging | side-on | Hip more than 0.25 torso lengths below the shoulder-to-ankle line (90th percentile). Only judged when that line is within 45° of level. |
+| Biceps curl: elbow drift | side-on | Upper arm more than 35° away from the torso (90th percentile) |
+| Biceps curl: body swing | side-on | Range of the torso's tilt, forward and back counted as opposite directions, above 15° (90th minus 10th percentile) |
+| Bent-over row: torso rising | side-on | Torso more than 20° closer to upright than at the start of the rep (the median of the last 3 resting frames) |
 
 - **Tested:** unit tests on made-up poses only. They check that each rule does what its code says.
 - **Not tested:** accuracy on any real video.
+- **Known limit:** the arm (left or right) is picked afresh each frame, so one-arm curls or rows can switch arms mid-rep.
 - **A source for a later test:** MV7-FIT has good- and bad-form clips of the push-up, curl and row. Its "bad" label does not say which fault, so it could only give a rough check.

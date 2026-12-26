@@ -58,6 +58,7 @@ export const NOTES = {
   elbowDrift: 'Your elbow seemed to move forward during the curl. Try keeping it close to your side.',
   torsoSwing: 'Your body seemed to swing to help the weight up. Try a lighter weight and keep your torso still.',
   torsoRise: 'Your chest seemed to rise as you pulled. Try keeping your back at the same angle through the row.',
+  notChecked: 'Not checked: face the camera with your feet about hip-width apart for this check.',
 } as const;
 
 function fromWarnings(c: { push(t: number, p: PosePoint[] | null): { status: LiveStatus; reps: WarningRep[] } }): LiveCheck {
