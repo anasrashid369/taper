@@ -77,6 +77,12 @@ describe('forwardHeadAngle', () => {
     expect(forwardHeadAngle(p, 1)).toEqual({ ok: false, reason: 'not-visible' });
   });
 
+  it('refuses when the face is turned to the camera, so the nose is level with the ear', () => {
+    const p = sideOn(10);
+    p[0] = { ...p[0]!, x: p[7]!.x + 0.005 };
+    expect(forwardHeadAngle(p, 1)).toEqual({ ok: false, reason: 'not-side-on' });
+  });
+
   it('refuses when there is no person', () => {
     expect(forwardHeadAngle(null, 1)).toEqual({ ok: false, reason: 'no-person' });
     expect(forwardHeadAngle([], 1)).toEqual({ ok: false, reason: 'no-person' });

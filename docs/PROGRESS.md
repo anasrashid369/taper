@@ -33,7 +33,7 @@ Working notes for the camera build approved on 26 December 2026, kept so the wor
 
 ## Notes and blockers
 
-- **Posture (1):** `packages/core/src/coach/posture.ts` measures the ear-to-shoulder angle from vertical and reports it with no rating. It refuses photos that are front-on, unclear, or have the nose hidden (then the facing direction is unknown). The page is `/camera`, which calls `notFound()` unless `CAMERA_COACH=on`. Photos are read in the tab and never uploaded or stored.
+- **Posture (1):** `packages/core/src/coach/posture.ts` measures the ear-to-shoulder angle from vertical and reports it with no rating. It refuses photos that are front-on, unclear, or have the nose hidden (then the facing direction is unknown). The page is `/camera`. Unless `CAMERA_COACH=on`, the proxy answers 404 before anything renders, and the page also calls `notFound()`. Photos are read in the tab and never uploaded or stored. Fixes from the review: the 404 status, a face turned to the camera is refused (the sign would be noise), separate decode and model errors, no `capture` attribute (so phones can pick a photo), and measuring from the drawn canvas so rotation matches.
 - **Bandwidth:** the connection gives about 1 MB/s in total. Mendeley crawled while Hugging Face was downloading, so the SigLIP text model download is paused. It resumes with `fetch.ps1`, using curl `-C -`. MV7-FIT is fetched as single clips: squat, push-up, curl and back (the bent-over row), all 3 views, about 1.7 GB. `scripts/zipgrab.py` on D: does this with range requests and resumes.
 
 - commons.wikimedia.org is blocked on this network. Commons metadata is reachable through `api.wikimedia.org` and the en.wikipedia API.

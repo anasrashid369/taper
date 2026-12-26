@@ -4,7 +4,8 @@
  * above the shoulder, positive means it sits forward. It is a measurement for comparing your own
  * photos over time, not a rating: the v0 good/watch/work thresholds had no source and were dropped.
  * MediaPipe's ear and shoulder points are not the clinical tragus and C7 markers, so the number is
- * not comparable to a clinical craniovertebral angle.
+ * not comparable to a clinical craniovertebral angle. How much it varies between photos of the same
+ * posture has not been measured.
  */
 import type { PosePoint } from './squat-counter';
 
@@ -15,6 +16,8 @@ export const POSTURE_SETTINGS = {
   maxShoulderGap: 0.35,
   /** The nose sets which way the person faces. */
   minNoseVisibility: 0.3,
+  /** The nose must sit at least this far in front of the ear, as a share of torso length, to tell the facing direction. */
+  minNoseOffset: 0.08,
 } as const;
 
 const SIDES = {
@@ -49,7 +52,10 @@ export function forwardHeadAngle(pose: PosePoint[] | null, aspect: number): Post
 
   // Facing: the nose sits in front of the ear. Without it the direction, and so the sign, is a guess.
   if (vis(pose[0]) < POSTURE_SETTINGS.minNoseVisibility) return { ok: false, reason: 'not-visible' };
-  const dir = Math.sign(at(0).x - ear.x) || 1;
+  // A nose almost level with the ear means the face is turned towards the camera: the direction is noise.
+  const noseOffset = at(0).x - ear.x;
+  if (Math.abs(noseOffset) / torso < POSTURE_SETTINGS.minNoseOffset) return { ok: false, reason: 'not-side-on' };
+  const dir = Math.sign(noseOffset);
   const angle = (Math.atan2((ear.x - sh.x) * dir, sh.y - ear.y) * 180) / Math.PI;
   return { ok: true, angle, side, facing: dir > 0 ? 'right' : 'left' };
 }
