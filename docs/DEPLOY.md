@@ -19,7 +19,7 @@ For the public demo. The plan is Vercel for the app and Neon for Postgres. No de
    |---|---|
    | `DATABASE_URL` | Neon connection string (`?sslmode=require`) |
    | `BETTER_AUTH_SECRET` | 32+ random characters, new for production. The app refuses to start in production without it. |
-   | `BETTER_AUTH_URL` | The public URL, such as `https://taper.vercel.app` |
+   | `BETTER_AUTH_URL` | Your deployment's public URL, as shown under Domains in your Vercel project (for example `https://<your-project>.vercel.app`) |
    | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional. Without them Google sign-in is hidden. Redirect URI: `<BETTER_AUTH_URL>/api/auth/callback/google` |
    | `CAMERA_COACH` | **Leave unset** (defaults to off). The camera counter and the camera lab (`/camera`) stay off: `/camera` answers 404. |
    | `MEAL_CAMERA` | **Leave unset** (defaults to off). The food page then offers no photo option. |
