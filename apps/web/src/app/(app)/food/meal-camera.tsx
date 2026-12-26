@@ -27,6 +27,17 @@ export default function MealCamera({ onPick, onClose }: { onPick: (food: TableFo
   const alive = useRef(true);
   const id = useId();
   const heading = useRef<HTMLHeadingElement>(null);
+  // Each step replaces the controls the user just used: move focus to the new step's prompt so
+  // keyboard and screen-reader users are not left on a control that no longer exists.
+  const prompt = useRef<HTMLElement>(null);
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    prompt.current?.focus();
+  }, [state.step]);
 
   useEffect(() => {
     alive.current = true;
@@ -58,7 +69,10 @@ export default function MealCamera({ onPick, onClose }: { onPick: (food: TableFo
       const v = await m.embed(canvas);
       if (alive.current) setState({ step: 'guesses', matches: matchDishes(v, 3) });
     } catch (e) {
+      // Release a session that did load (the error came later) before a retry makes another.
+      const old = model.current;
       model.current = null;
+      void old?.then((m) => m.close(), () => {});
       if (!alive.current) return;
       const setup = e instanceof Error && e.message === 'notsetup';
       setState({ step: 'error', message: setup ? 'The meal camera is not set up on this server.' : 'The image model could not run in this browser. Search instead.' });
@@ -77,29 +91,30 @@ export default function MealCamera({ onPick, onClose }: { onPick: (food: TableFo
         </p>
       </div>
 
+      {/* Always mounted, so screen readers announce each change of step. */}
+      <p role="status" aria-live="polite" className={state.step === 'error' ? 'text-sm font-medium text-warn' : 'text-sm'}>
+        {state.step === 'working' ? state.what : state.step === 'error' ? state.message : state.step === 'guesses' ? '3 guesses are ready.' : ''}
+      </p>
+
       {(state.step === 'idle' || state.step === 'error') && (
         <div className="space-y-2">
-          <label htmlFor={`${id}-photo`} className={buttonClass('primary', 'lg', 'cursor-pointer')}>
+          <label
+            ref={prompt as React.RefObject<HTMLLabelElement>}
+            tabIndex={-1}
+            htmlFor={`${id}-photo`}
+            className={buttonClass('primary', 'lg', 'cursor-pointer has-[+input:focus-visible]:ring-2 has-[+input:focus-visible]:ring-teal')}
+          >
             Choose a photo
           </label>
-          <input id={`${id}-photo`} type="file" accept="image/*" className="sr-only" onChange={(e) => void onFile(e.target.files?.[0])} />
-          {state.step === 'error' && (
-            <p role="alert" className="text-sm font-medium text-warn">
-              {state.message}
-            </p>
-          )}
+          <input id={`${id}-photo`} type="file" accept="image/*" className="peer sr-only" onChange={(e) => void onFile(e.target.files?.[0])} />
         </div>
-      )}
-
-      {state.step === 'working' && (
-        <p role="status" aria-live="polite" className="text-sm">
-          {state.what}
-        </p>
       )}
 
       {state.step === 'guesses' && (
         <div>
-          <p className="text-sm font-medium">Is it one of these?</p>
+          <p ref={prompt as React.RefObject<HTMLParagraphElement>} tabIndex={-1} className="text-sm font-medium outline-none">
+            Is it one of these?
+          </p>
           <ul className="mt-2 divide-y divide-rule rounded-[10px] border border-rule">
             {state.matches.map((m) => (
               <li key={m.dish.id}>
@@ -115,7 +130,9 @@ export default function MealCamera({ onPick, onClose }: { onPick: (food: TableFo
 
       {state.step === 'foods' && (
         <div>
-          <p className="text-sm font-medium">Which {state.match.dish.name.toLowerCase()}?</p>
+          <p ref={prompt as React.RefObject<HTMLParagraphElement>} tabIndex={-1} className="text-sm font-medium outline-none">
+            Which {state.match.dish.name.toLowerCase()}?
+          </p>
           <ul className="mt-2 divide-y divide-rule rounded-[10px] border border-rule">
             {state.match.dish.foods
               .map((fid) => byId.get(fid))

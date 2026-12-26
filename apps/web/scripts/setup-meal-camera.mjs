@@ -28,6 +28,20 @@ if (!existsSync(join(dist, 'ort.wasm.min.mjs'))) dist = join(dist, 'dist');
 for (const f of ['ort.wasm.min.mjs', 'ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm']) copyFileSync(join(dist, f), join(pub, 'ort', f));
 console.log('Copied ONNX Runtime Web.');
 
+writeFileSync(
+  join(pub, 'siglip2', 'NOTICE.txt'),
+  `${MODEL.file}: SigLIP 2 base, patch 16, 224 px (google/siglip2-base-patch16-224), by Google,
+converted to ONNX and quantised to 4 bits by onnx-community (onnx-community/siglip2-base-patch16-224-ONNX).
+Both are licensed under the Apache License, Version 2.0: https://www.apache.org/licenses/LICENSE-2.0
+Source: ${MODEL.url}
+`,
+);
+// The npm package ships no LICENSE file; its package.json declares MIT.
+writeFileSync(
+  join(pub, 'ort', 'NOTICE.txt'),
+  'ONNX Runtime Web (onnxruntime-web on npm), Copyright (c) Microsoft Corporation. Licensed under the MIT License: https://github.com/microsoft/onnxruntime/blob/main/LICENSE\n',
+);
+
 const target = join(pub, 'siglip2', MODEL.file);
 const hash = (b) => createHash('sha256').update(b).digest('hex');
 const local = process.argv[2];

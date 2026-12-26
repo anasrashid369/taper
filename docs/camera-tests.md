@@ -129,7 +129,7 @@ All 10 "good morning" clips were also flagged as not reaching parallel, so for t
 - 229 photos from Wikimedia Commons in 21 dishes, from 164 uploaders, every one under an open licence. Most are CC BY-SA 4.0 (126); the rest are CC BY 2.0/2.5/3.0/4.0, CC BY-SA 2.0/3.0, CC0, public domain and GFDL 1.2.
 - Title, author, licence and uploader are recorded for each in `D:\taper-eval-data\meal-test\candidates\candidates.csv`. The photos stay on D: and are not in the repo.
 - Every photo was checked by eye (`labels.csv`): the dish had to be clearly the main subject, and when unsure the photo was left out. A subagent did the labelling; one sheet (banana) was rechecked by hand and agreed.
-- Porridge had no usable photos, so 30 of the 51 dishes have no test photos at all.
+- Candidate photos were gathered for 22 dishes. Porridge had none usable, so 21 dishes were tested and 30 of the 51 have no test photos.
 
 **Results** (`D:\taper-eval-data\scripts\eval_meal.py`; ranked among all 51 dishes):
 
@@ -165,16 +165,16 @@ Per dish, 4-bit model (right in top 1 / in top 3, out of n):
 | Samosa | 10 | 9 | 9 | puri (1) |
 | Watermelon | 12 | 12 | 12 | |
 
-**In the browser** (headless Chromium, ONNX Runtime Web 1.31.1, wasm, the same code path as the app; `D:\taper-eval-data\scripts\run_meal_bench.mjs`):
+**In the browser** (headless Chromium, ONNX Runtime Web 1.31.1, wasm, the same code path as the app; `D:\taper-eval-data\scripts\run_meal_bench.mjs`; output saved in `D:\taper-eval-data\results-meal-browser.txt`):
 - On 20 of the test photos the browser's top 1 matched Python's on 19, and its top 3 in the same order on 14. Both got 17 of 20 right.
-- **Speed on a desktop, idle:** loading the runtime and model from the local server took 2.4 s. Each photo took 3.7 s (median) on one thread. 4 threads gave 1.8 s, but that needs cross-origin isolation headers, which the app does not set.
+- **Speed on a desktop:** loading the runtime and model from the local server took 1.9 to 2.4 s. Each photo took 2.3 to 3.7 s (median) on one thread, varying between runs with what else the machine was doing. 4 threads gave 1.4 to 1.8 s, but that needs cross-origin isolation headers, which the app does not set.
 - **Download on first use:** about 78 MB (63 MB model plus 15 MB runtime), cached by the browser after that.
 
-**Verdict: kept, off by default.** About 4 seconds per photo on a desktop is usable for logging one meal. The 78 MB first download is large, and phone speed was not measured. The flag stays off in the public deployment. The end-to-end test with the flag on checks that the photo step sends no request.
+**Verdict: kept, off by default.** 2 to 4 seconds per photo on a desktop is usable for logging one meal. The 78 MB first download is large, and phone speed was not measured. The flag stays off in the public deployment. The end-to-end test with the flag on checks that the photo step sends no request.
 
 **Limits:**
 - 21 of the 51 dishes tested, some with very few photos (grapes 3, orange juice 5).
 - Commons photos may be in the model's own training data, which is web-scale; that would flatter these results. **Not verified.**
 - Commons photos are often well lit and posed, unlike quick phone shots of a plate.
-- The browser shrinks photos slightly differently from Python, which accounts for the small rank differences above.
+- The browser shrinks photos slightly differently from Python, which accounts for the small rank differences above. The app also turns photos upright from their EXIF orientation and draws transparent PNGs on black; the Python evaluation did neither.
 - No photo of a mixed plate with several dishes was tested as such.

@@ -51,8 +51,9 @@ test.describe('flags on (local only)', () => {
     await page.goto('/food');
     await page.getByRole('button', { name: /guess from a photo/i }).click();
     const sent: string[] = [];
+    // Anything that could carry the photo out: a request with a body, or any method but GET and HEAD.
     page.on('request', (r) => {
-      if (r.method() !== 'GET') sent.push(`${r.method()} ${r.url()}`);
+      if (!['GET', 'HEAD'].includes(r.method()) || r.postData()) sent.push(`${r.method()} ${r.url()}`);
     });
     await page.getByLabel('Choose a photo').setInputFiles(photo!);
     await expect(page.getByText('Is it one of these?')).toBeVisible({ timeout: 180_000 });

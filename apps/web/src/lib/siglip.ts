@@ -38,11 +38,14 @@ export async function loadImageModel(): Promise<ImageModel> {
   }
   ort.env.wasm.wasmPaths = '/ort/';
   ort.env.wasm.numThreads = globalThis.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
+  // Check the model is there first: ONNX Runtime reports a missing file in words that vary by version.
+  const head = await fetch(MODEL_URL, { method: 'HEAD' }).catch(() => null);
+  if (!head?.ok) throw new Error('notsetup');
   let session: Session;
   try {
     session = await ort.InferenceSession.create(MODEL_URL, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
   } catch (e) {
-    throw new Error(String(e).includes('404') || String(e).includes('fetch') ? 'notsetup' : `model: ${String(e)}`);
+    throw new Error(`model: ${String(e)}`);
   }
   return {
     async embed(canvas) {
