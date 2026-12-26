@@ -71,9 +71,12 @@ test('a rest day offers every training day, and an unknown day falls back', asyn
 
 test('the experimental camera counter is off unless switched on', async ({ page }) => {
   await openDemo(page);
-  // Lower 1 has the goblet squat, the one phase 1 lift the counter knows. CAMERA_COACH is not set in tests,
-  // as in the public deployment, so the button must not be there.
+  // Lower 1 has the goblet squat, the one phase 1 lift the counter knows. By default CAMERA_COACH is not
+  // set, as in the public deployment, so the button must not be there. With CAMERA_E2E=1 and
+  // CAMERA_COACH=on it must be.
   await page.goto('/train?day=l1');
   await expect(page.getByRole('region', { name: 'Goblet squat' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Count with camera/ })).toHaveCount(0);
+  const button = page.getByRole('button', { name: /Count with camera/ });
+  if (process.env.CAMERA_E2E) await expect(button).toBeVisible();
+  else await expect(button).toHaveCount(0);
 });

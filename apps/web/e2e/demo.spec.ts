@@ -24,9 +24,12 @@ test('the demo opens with sample data and the plan can raise calories', async ({
   await expect(review.getByText(/Shoulder-to-hip ratio up/)).toContainText('1.36');
   await expect(review.getByText(/since \d{1,2} [A-Z][a-z]{2}/).first()).toBeVisible(); // readable dates
 
-  // nothing on Today links to a screen that is not built, or to the camera lab while it is switched off
+  // nothing on Today links to a screen that is not built. The camera lab is linked only when it is
+  // switched on (CAMERA_E2E=1 with CAMERA_COACH=on); in the public deployment it is off and not linked.
   await expect(page.locator('a[href^="/coach"]')).toHaveCount(0);
-  await expect(page.locator('a[href^="/camera"]')).toHaveCount(0);
+  // (when on, it sits inside a collapsed suggestion until the row is opened, so check it exists)
+  if (process.env.CAMERA_E2E) await expect(page.locator('a[href^="/camera"]')).not.toHaveCount(0);
+  else await expect(page.locator('a[href^="/camera"]')).toHaveCount(0);
 
   await review.getByRole('button', { name: 'Raise target by 150 kcal' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Target raised by 150 kcal, to 2,950 kcal.' })).toBeVisible();
