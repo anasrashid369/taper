@@ -25,7 +25,7 @@ Working notes for the camera build approved on 26 December 2026, kept so the wor
 |---|---|---|---|
 | 1 | `feat/posture-angle` | committed | Geometry unit tests 9/9. Hidden-by-default browser test 2/2. **Accuracy not tested**: no openly licensed side photos with measured head posture exist. The flag-on smoke check is done in step 7. |
 | 2 | `feat/hinge-knees` | committed and reviewed, **not ready to ship** | 2 held-out people: warned on 20/20 faulty reps and 8/20 good reps. Unit tests 11/11. See `docs/camera-tests.md`, including the disclosure that the held-out people were scored twice. |
-| 3 | `feat/squat-form` | committed, **not ready to ship** | Held-out people: depth flagged 9/17 shallow and 6/123 good reps; lean flagged 10/10 "good morning" reps (1 person only) and 0/146 good reps. Unit tests 8/8. |
+| 3 | `feat/squat-form` | committed and reviewed, **not ready to ship** | Held-out people: depth flagged 9/17 shallow and 6/121 good reps; lean flagged 10/10 "good morning" reps (1 person only, also all too shallow) and 0/144 good reps. Unit tests 12/12. Reviewed. Disclosed: a diagnostic saw all people before depth tuning. |
 | 4 | `feat/exercise-recognition` | not started | |
 | 5 | `feat/meal-camera` | not started | |
 | 6 | `feat/form-warnings` | not started | |

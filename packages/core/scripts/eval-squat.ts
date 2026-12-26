@@ -3,8 +3,8 @@
  * Using Human Skeleton" (zhiqiang dai, Zenodo 18859797, CC BY 4.0): MediaPipe body points per clip,
  * labelled Standard, Err_Shallow or Err_GoodMorning. The image size is not published, so each clip's
  * aspect ratio is estimated as the one that keeps thigh and shin lengths most constant.
- * - Depth: the rep counter's existing full-depth setting (from the v0 app) is used untuned, so every
- *   person is a test person.
+ * - Depth: the `maxBottom` note threshold is tuned on DEPTH_TUNE people (balanced accuracy) and
+ *   tested on the rest. The rep counter's own full-depth setting is left as it is.
  * - Lean: the threshold is set from Standard clips of the tuning people only (TUNE below).
  * Usage: npx tsx scripts/eval-squat.ts <dir with 00_Standard, 01_Err_Shallow, 02_Err_GoodMorning>
  */

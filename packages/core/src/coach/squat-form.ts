@@ -1,11 +1,14 @@
 /*
  * Squat form: depth and forward lean, per rep.
  * - Depth reuses the rep counter's rep finding and bottom depth (hip height above the knee, in thigh
- *   lengths), and flags a rep whose bottom stays above parallel. Works side-on or facing the camera.
+ *   lengths), and flags a rep whose bottom stays above `maxBottom`. The counter itself counts a rep
+ *   from a looser 0.27, so a counted rep can still get the depth note: counting is lenient on purpose,
+ *   the note is stricter. Tested only on clips of unknown camera angle; the app offers it side-on.
  * - Forward lean (side view only): the torso's angle from vertical minus the shin's, at its largest
- *   during the rep. In a sound squat the torso stays roughly parallel to the shins; a "good morning"
- *   squat tips the torso far past them. The threshold is set from correct squats of the tuning
- *   people (see docs/camera-tests.md). Pure: no camera, no DOM.
+ *   frame during the rep. A common coaching cue (not something the data shows) is to keep the torso
+ *   roughly in line with the shins; a "good morning" squat tips it far past them. The threshold is set
+ *   from correct squats of the tuning people (see docs/camera-tests.md). The largest single frame is
+ *   used, so one bad body-point frame can trigger the note. Pure: no camera, no DOM.
  */
 import { bestSide, dist, fromVertical, LM, pt, visOf } from './pose-math';
 import { SquatCounter, type PosePoint, type SquatSettings } from './squat-counter';

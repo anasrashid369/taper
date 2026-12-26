@@ -1,4 +1,8 @@
-/* Diagnostics for the squat set: camera view and bottom depth per label. Usage: npx tsx scripts/inspect-squat.ts <dir> */
+/*
+ * Diagnostics for the squat set: camera view and bottom depth per label, over ALL people, test people
+ * included. It was run once before the depth note was tuned; this is disclosed in docs/camera-tests.md.
+ * Usage: npx tsx scripts/inspect-squat.ts <dir>
+ */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { percentile } from '../src/coach/pose-math';

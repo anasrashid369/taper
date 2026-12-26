@@ -30,7 +30,7 @@ export const LIVE_CHECKS: Record<LiveCheckKind, { name: string; view: 'side' | '
     name: 'Squat: depth and forward lean',
     view: 'side',
     tested:
-      'Tested on a public set of squat body points, on people kept out of tuning. Depth: flagged 9 of 17 shallow reps (2 people) and 6 of 123 good ones, so it misses about half. Forward lean: flagged 10 of 10 “good morning” reps, all from 1 person, and 0 of 146 good reps. Not tested on real phone use.',
+      'Tested on a public set of squat body points, on people kept out of tuning. Depth: flagged 9 of 17 shallow reps (2 people) and 6 of 121 good ones, so it misses about half. Forward lean: flagged 10 of 10 “good morning” reps, all from 1 person, and 0 of 144 good reps. Not tested on real phone use.',
   },
   hinge: {
     name: 'Hip hinge: deadlift or Romanian deadlift',
@@ -41,7 +41,7 @@ export const LIVE_CHECKS: Record<LiveCheckKind, { name: string; view: 'side' | '
 };
 
 export const NOTES = {
-  notParallel: 'Your hips stayed above your knees at the bottom. If it feels comfortable, try sitting a little deeper.',
+  notParallel: 'Your hips may have stayed a little above your knees at the bottom. If it feels comfortable, try sitting a little deeper.',
   leanForward: 'Your chest tipped forward a lot more than your shins. Try keeping your chest up as you sit down.',
   kneesBent: 'Your knees bent a lot for a hinge. Try pushing your hips back and keeping your shins more upright.',
 } as const;

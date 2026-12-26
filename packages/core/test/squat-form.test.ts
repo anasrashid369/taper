@@ -76,6 +76,47 @@ describe('SquatFormChecker', () => {
     expect(r[0]).toMatchObject({ full: false, depthWarn: true, leanWarn: false });
   });
 
+  it('works for a lifter seen from their right side, facing the other way', () => {
+    const c = new SquatFormChecker(1);
+    const mirror = (p: PosePoint[]) => {
+      const q = p.map((pt) => ({ ...pt, x: 1 - pt.x }));
+      for (const [l, r] of [[11, 12], [23, 24], [25, 26], [27, 28]] as const) [q[l], q[r]] = [q[r]!, q[l]!];
+      return q;
+    };
+    const ds = [...Array(FPS).fill(0), ...Array.from({ length: FPS * 2 }, (_, i) => Math.sin((Math.PI * i) / (FPS * 2))), ...Array(FPS).fill(0)];
+    let out = c.push(0, mirror(squat(0, 80)));
+    ds.forEach((d, i) => (out = c.push(i / FPS, mirror(squat(d, 80)))));
+    expect(out.reps).toHaveLength(1);
+    expect(out.reps[0]).toMatchObject({ leanWarn: true, depthWarn: false });
+  });
+
+  it('judges each rep on its own: a leaning rep does not carry into the next', () => {
+    const c = new SquatFormChecker(1);
+    const one = (torso: number, t0: number) => {
+      for (let i = 0; i < FPS * 3; i++) {
+        const t = i / FPS, d = t < 0.5 || t > 2.5 ? 0 : Math.sin((Math.PI * (t - 0.5)) / 2);
+        c.push(t0 + t, squat(d, torso));
+      }
+    };
+    one(80, 0);
+    one(30, 3);
+    expect(c.reps.map((r) => r.leanWarn)).toEqual([true, false]);
+  });
+
+  it('counts a rep just short of parallel but still gives the depth note', () => {
+    // Bottom about 0.15 thigh lengths above the knee: inside the counter's 0.27, above the note's 0.07.
+    const r = reps(1, 0.87, 30);
+    expect(r).toHaveLength(1);
+    expect(r[0]!.bottom).toBeGreaterThan(SQUAT_FORM_SETTINGS.maxBottom);
+    expect(r[0]).toMatchObject({ full: true, depthWarn: true });
+  });
+
+  it('measures lean in true proportions when the image is not square', () => {
+    // The same pose seen in a 2:1 image: x is squashed by half in normalised units.
+    const squash = (p: PosePoint[]) => p.map((q) => ({ ...q, x: 0.5 + (q.x - 0.5) / 2 }));
+    expect(leanFrame(squash(squat(1, 60)), 2)).toBeCloseTo(leanFrame(squat(1, 60), 1)!, 5);
+  });
+
   it('turns flags into worded notes for the live screen', () => {
     const c = makeLiveCheck('squat', 1);
     const ds = [...Array(FPS).fill(0), ...Array.from({ length: FPS * 2 }, (_, i) => 0.6 * Math.sin((Math.PI * i) / (FPS * 2))), ...Array(FPS).fill(0)];
